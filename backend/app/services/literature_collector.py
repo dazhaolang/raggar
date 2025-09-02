@@ -1,68 +1,146 @@
 """
-文献采集服务
+文献采集服务 - 完整商业化版本
+支持多渠道采集、智能初筛、会员服务差异化
 """
 
 import asyncio
 import aiohttp
-from typing import List, Dict, Optional
-from urllib.parse import quote
+from typing import List, Dict, Optional, Tuple
+from urllib.parse import quote, urljoin
 from bs4 import BeautifulSoup
 import json
+import re
+import time
+from datetime import datetime, timedelta
 from loguru import logger
+import xml.etree.ElementTree as ET
 
 from app.core.config import settings
 from app.models.literature import Literature
+from app.models.user import User, MembershipType
+from app.services.ai_service import AIService
 from app.utils.rate_limiter import RateLimiter
 
-class LiteratureCollector:
-    """文献采集器"""
+class EnhancedLiteratureCollector:
+    """增强版文献采集器 - 商业化版本"""
     
     def __init__(self):
-        self.rate_limiter = RateLimiter(requests_per_minute=60)
+        # 不同来源的限流器
+        self.semantic_scholar_limiter = RateLimiter(requests_per_minute=100)
+        self.google_scholar_limiter = RateLimiter(requests_per_minute=60)
+        self.pubmed_limiter = RateLimiter(requests_per_minute=120)
+        self.arxiv_limiter = RateLimiter(requests_per_minute=180)
+        self.crossref_limiter = RateLimiter(requests_per_minute=50)
         
-    async def collect_literature(
+        # AI服务用于智能初筛
+        self.ai_service = AIService()
+        
+        # 会员限制配置
+        self.membership_limits = {
+            MembershipType.FREE: {"max_literature": 500, "sources": ["semantic_scholar", "pubmed"]},
+            MembershipType.PREMIUM: {"max_literature": 2000, "sources": ["semantic_scholar", "google_scholar", "pubmed", "arxiv"]},
+            MembershipType.ENTERPRISE: {"max_literature": 10000, "sources": ["semantic_scholar", "google_scholar", "pubmed", "arxiv", "crossref"]}
+        }
+        
+    async def collect_literature_with_screening(
         self, 
         keywords: List[str], 
-        max_count: int = 1000,
-        sources: List[str] = None
-    ) -> List[Dict]:
+        user: User,
+        max_count: int = None,
+        sources: List[str] = None,
+        enable_ai_screening: bool = True,
+        progress_callback = None
+    ) -> Dict:
         """
-        采集文献
+        智能文献采集与初筛 - 商业化版本
         
         Args:
             keywords: 关键词列表
-            max_count: 最大采集数量
-            sources: 采集源列表
+            user: 用户对象（用于会员限制）
+            max_count: 最大采集数量（会被会员限制覆盖）
+            sources: 采集源列表（会被会员限制覆盖）
+            enable_ai_screening: 是否启用AI初筛
+            progress_callback: 进度回调函数
         
         Returns:
-            文献数据列表
+            采集结果字典
         """
-        if sources is None:
-            sources = ["semantic_scholar", "google_scholar"]
+        # 获取用户会员限制
+        membership_type = user.membership.membership_type if user.membership else MembershipType.FREE
+        limits = self.membership_limits[membership_type]
         
+        # 应用会员限制
+        effective_max_count = min(max_count or limits["max_literature"], limits["max_literature"])
+        effective_sources = sources or limits["sources"]
+        
+        logger.info(f"开始文献采集 - 用户: {user.username}, 会员类型: {membership_type.value}, 限制: {effective_max_count}篇")
+        
+        if progress_callback:
+            await progress_callback("开始文献采集", 0, {"total_sources": len(effective_sources)})
+        
+        # 第一阶段：多渠道采集原始文献
         all_literature = []
-        per_source_count = max_count // len(sources)
+        per_source_count = min(effective_max_count * 2, 5000) // len(effective_sources)  # 采集更多用于初筛
         
-        tasks = []
-        for source in sources:
+        collection_tasks = []
+        for source in effective_sources:
             if source == "semantic_scholar":
-                tasks.append(self._collect_from_semantic_scholar(keywords, per_source_count))
+                collection_tasks.append(self._collect_from_semantic_scholar(keywords, per_source_count))
             elif source == "google_scholar":
-                tasks.append(self._collect_from_google_scholar(keywords, per_source_count))
+                collection_tasks.append(self._collect_from_google_scholar(keywords, per_source_count))
+            elif source == "pubmed":
+                collection_tasks.append(self._collect_from_pubmed(keywords, per_source_count))
+            elif source == "arxiv":
+                collection_tasks.append(self._collect_from_arxiv(keywords, per_source_count))
+            elif source == "crossref":
+                collection_tasks.append(self._collect_from_crossref(keywords, per_source_count))
         
-        results = await asyncio.gather(*tasks, return_exceptions=True)
+        # 并行采集
+        collection_results = await asyncio.gather(*collection_tasks, return_exceptions=True)
         
-        for result in results:
+        for i, result in enumerate(collection_results):
             if isinstance(result, Exception):
-                logger.error(f"文献采集错误: {result}")
+                logger.error(f"文献采集错误 - 来源 {effective_sources[i]}: {result}")
                 continue
             all_literature.extend(result)
         
-        # 去重和排序
-        unique_literature = self._deduplicate_literature(all_literature)
-        sorted_literature = self._sort_literature_by_relevance(unique_literature, keywords)
+        if progress_callback:
+            await progress_callback("文献采集完成", 30, {"collected_count": len(all_literature)})
         
-        return sorted_literature[:max_count]
+        # 第二阶段：去重和基础过滤
+        unique_literature = self._deduplicate_literature(all_literature)
+        logger.info(f"去重后文献数量: {len(unique_literature)}")
+        
+        if progress_callback:
+            await progress_callback("文献去重完成", 40, {"unique_count": len(unique_literature)})
+        
+        # 第三阶段：AI智能初筛
+        screened_literature = unique_literature
+        if enable_ai_screening and len(unique_literature) > effective_max_count:
+            logger.info("开始AI智能初筛")
+            screened_literature = await self._ai_screen_literature(
+                unique_literature, keywords, effective_max_count, progress_callback
+            )
+        
+        # 第四阶段：最终排序和截取
+        final_literature = self._sort_literature_by_relevance(screened_literature, keywords)
+        final_literature = final_literature[:effective_max_count]
+        
+        if progress_callback:
+            await progress_callback("文献采集完成", 100, {"final_count": len(final_literature)})
+        
+        return {
+            "literature": final_literature,
+            "statistics": {
+                "total_collected": len(all_literature),
+                "after_deduplication": len(unique_literature),
+                "after_screening": len(screened_literature),
+                "final_count": len(final_literature),
+                "sources_used": effective_sources,
+                "membership_type": membership_type.value,
+                "ai_screening_enabled": enable_ai_screening
+            }
+        }
     
     async def _collect_from_semantic_scholar(self, keywords: List[str], max_count: int) -> List[Dict]:
         """从Semantic Scholar采集文献"""
@@ -100,6 +178,216 @@ class LiteratureCollector:
                     logger.error(f"Semantic Scholar请求失败: {e}")
         
         return literature_list
+    
+    async def _collect_from_pubmed(self, keywords: List[str], max_count: int) -> List[Dict]:
+        """从PubMed采集文献"""
+        literature_list = []
+        
+        async with aiohttp.ClientSession() as session:
+            for keyword in keywords:
+                await self.pubmed_limiter.acquire()
+                
+                # 第一步：搜索获取ID列表
+                search_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
+                search_params = {
+                    "db": "pubmed",
+                    "term": keyword,
+                    "retmax": min(max_count // len(keywords), 200),
+                    "retmode": "json",
+                    "sort": "relevance"
+                }
+                
+                try:
+                    async with session.get(search_url, params=search_params) as response:
+                        if response.status == 200:
+                            search_data = await response.json()
+                            pmids = search_data.get("esearchresult", {}).get("idlist", [])
+                            
+                            if pmids:
+                                # 第二步：获取详细信息
+                                await self.pubmed_limiter.acquire()
+                                
+                                fetch_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
+                                fetch_params = {
+                                    "db": "pubmed",
+                                    "id": ",".join(pmids[:50]),  # 每次最多50篇
+                                    "retmode": "xml"
+                                }
+                                
+                                async with session.get(fetch_url, params=fetch_params) as fetch_response:
+                                    if fetch_response.status == 200:
+                                        xml_content = await fetch_response.text()
+                                        papers = self._parse_pubmed_xml(xml_content)
+                                        literature_list.extend(papers)
+                                        
+                        else:
+                            logger.warning(f"PubMed搜索失败: {response.status}")
+                            
+                except Exception as e:
+                    logger.error(f"PubMed请求失败: {e}")
+        
+        return literature_list
+    
+    async def _collect_from_arxiv(self, keywords: List[str], max_count: int) -> List[Dict]:
+        """从arXiv采集文献"""
+        literature_list = []
+        
+        async with aiohttp.ClientSession() as session:
+            for keyword in keywords:
+                await self.arxiv_limiter.acquire()
+                
+                url = "http://export.arxiv.org/api/query"
+                params = {
+                    "search_query": f"all:{keyword}",
+                    "start": 0,
+                    "max_results": min(max_count // len(keywords), 100),
+                    "sortBy": "relevance",
+                    "sortOrder": "descending"
+                }
+                
+                try:
+                    async with session.get(url, params=params) as response:
+                        if response.status == 200:
+                            xml_content = await response.text()
+                            papers = self._parse_arxiv_xml(xml_content)
+                            literature_list.extend(papers)
+                        else:
+                            logger.warning(f"arXiv API错误: {response.status}")
+                            
+                except Exception as e:
+                    logger.error(f"arXiv请求失败: {e}")
+        
+        return literature_list
+    
+    async def _collect_from_crossref(self, keywords: List[str], max_count: int) -> List[Dict]:
+        """从Crossref采集文献"""
+        literature_list = []
+        
+        async with aiohttp.ClientSession() as session:
+            for keyword in keywords:
+                await self.crossref_limiter.acquire()
+                
+                url = "https://api.crossref.org/works"
+                params = {
+                    "query": keyword,
+                    "rows": min(max_count // len(keywords), 100),
+                    "sort": "relevance",
+                    "order": "desc"
+                }
+                
+                headers = {
+                    "User-Agent": "ResearchPlatform/1.0 (mailto:admin@research-platform.com)"
+                }
+                
+                try:
+                    async with session.get(url, params=params, headers=headers) as response:
+                        if response.status == 200:
+                            data = await response.json()
+                            works = data.get("message", {}).get("items", [])
+                            
+                            for work in works:
+                                literature_data = self._parse_crossref_work(work)
+                                if literature_data:
+                                    literature_list.append(literature_data)
+                        else:
+                            logger.warning(f"Crossref API错误: {response.status}")
+                            
+                except Exception as e:
+                    logger.error(f"Crossref请求失败: {e}")
+        
+        return literature_list
+    
+    async def _ai_screen_literature(
+        self, 
+        literature_list: List[Dict], 
+        keywords: List[str], 
+        target_count: int,
+        progress_callback = None
+    ) -> List[Dict]:
+        """AI智能初筛文献"""
+        if len(literature_list) <= target_count:
+            return literature_list
+        
+        logger.info(f"开始AI初筛，从{len(literature_list)}篇筛选到{target_count}篇")
+        
+        # 分批进行AI评估，避免token限制
+        batch_size = 20
+        screened_literature = []
+        
+        for i in range(0, len(literature_list), batch_size):
+            batch = literature_list[i:i + batch_size]
+            
+            # 构建筛选提示
+            screening_prompt = f"""
+你是一个文献相关性评估专家。请评估以下文献与研究关键词的相关性。
+
+研究关键词: {', '.join(keywords)}
+
+请为每篇文献打分（1-10分），10分表示高度相关，1分表示不相关。
+只返回JSON格式的评分结果，格式如下：
+{{"scores": [8, 6, 9, 3, 7, ...]}}
+
+文献列表：
+"""
+            
+            for j, lit in enumerate(batch):
+                screening_prompt += f"\n{j+1}. 标题: {lit.get('title', 'N/A')}\n"
+                screening_prompt += f"   摘要: {(lit.get('abstract', '') or '')[:300]}...\n"
+            
+            try:
+                # 调用AI服务进行评估
+                response = await self.ai_service.generate_completion(
+                    screening_prompt,
+                    model="gpt-3.5-turbo",  # 使用较便宜的模型进行初筛
+                    max_tokens=200,
+                    temperature=0.1
+                )
+                
+                if response.get("success"):
+                    scores_text = response["content"].strip()
+                    # 尝试解析JSON
+                    try:
+                        scores_data = json.loads(scores_text)
+                        scores = scores_data.get("scores", [])
+                        
+                        # 为每篇文献添加相关性评分
+                        for j, score in enumerate(scores):
+                            if j < len(batch):
+                                batch[j]["ai_relevance_score"] = score
+                                
+                    except json.JSONDecodeError:
+                        # 如果JSON解析失败，给所有文献中等评分
+                        for lit in batch:
+                            lit["ai_relevance_score"] = 5
+                            
+                else:
+                    # AI评估失败，给所有文献中等评分
+                    for lit in batch:
+                        lit["ai_relevance_score"] = 5
+                        
+            except Exception as e:
+                logger.error(f"AI初筛失败: {e}")
+                # 失败时给所有文献中等评分
+                for lit in batch:
+                    lit["ai_relevance_score"] = 5
+            
+            screened_literature.extend(batch)
+            
+            # 更新进度
+            if progress_callback:
+                progress = 40 + (i / len(literature_list)) * 40  # 40-80%
+                await progress_callback(
+                    f"AI初筛进行中 ({i + len(batch)}/{len(literature_list)})", 
+                    progress,
+                    {"screened_count": len(screened_literature)}
+                )
+        
+        # 按AI评分排序并选择前N篇
+        screened_literature.sort(key=lambda x: x.get("ai_relevance_score", 0), reverse=True)
+        final_screened = screened_literature[:target_count]
+        
+        logger.info(f"AI初筛完成，选择了{len(final_screened)}篇高相关性文献")
+        return final_screened
     
     async def _collect_from_google_scholar(self, keywords: List[str], max_count: int) -> List[Dict]:
         """从Google Scholar采集文献（通过网页抓取）"""
@@ -382,3 +670,204 @@ class LiteratureCollector:
         # 按相关性排序
         literature_list.sort(key=calculate_relevance, reverse=True)
         return literature_list
+    
+    def _parse_pubmed_xml(self, xml_content: str) -> List[Dict]:
+        """解析PubMed XML响应"""
+        papers = []
+        try:
+            root = ET.fromstring(xml_content)
+            
+            for article in root.findall('.//PubmedArticle'):
+                try:
+                    # 提取基本信息
+                    medline_citation = article.find('.//MedlineCitation')
+                    pmid = medline_citation.find('.//PMID').text if medline_citation.find('.//PMID') is not None else None
+                    
+                    # 标题
+                    title_elem = article.find('.//ArticleTitle')
+                    title = title_elem.text if title_elem is not None else ""
+                    
+                    # 摘要
+                    abstract_elem = article.find('.//Abstract/AbstractText')
+                    abstract = abstract_elem.text if abstract_elem is not None else ""
+                    
+                    # 作者
+                    authors = []
+                    for author in article.findall('.//Author'):
+                        last_name = author.find('.//LastName')
+                        first_name = author.find('.//ForeName')
+                        if last_name is not None:
+                            name = last_name.text
+                            if first_name is not None:
+                                name = f"{first_name.text} {name}"
+                            authors.append({"name": name})
+                    
+                    # 期刊信息
+                    journal_elem = article.find('.//Journal/Title')
+                    journal = journal_elem.text if journal_elem is not None else ""
+                    
+                    # 发表年份
+                    year_elem = article.find('.//PubDate/Year')
+                    year = int(year_elem.text) if year_elem is not None else None
+                    
+                    # DOI
+                    doi_elem = article.find('.//ArticleId[@IdType="doi"]')
+                    doi = doi_elem.text if doi_elem is not None else None
+                    
+                    paper_data = {
+                        "title": title,
+                        "abstract": abstract,
+                        "authors": authors,
+                        "journal": journal,
+                        "year": year,
+                        "doi": doi,
+                        "pmid": pmid,
+                        "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/" if pmid else None,
+                        "source": "pubmed",
+                        "citation_count": 0  # PubMed不直接提供引用数
+                    }
+                    
+                    if title:  # 只有标题不为空才添加
+                        papers.append(paper_data)
+                        
+                except Exception as e:
+                    logger.warning(f"解析PubMed文献失败: {e}")
+                    continue
+                    
+        except Exception as e:
+            logger.error(f"解析PubMed XML失败: {e}")
+        
+        return papers
+    
+    def _parse_arxiv_xml(self, xml_content: str) -> List[Dict]:
+        """解析arXiv XML响应"""
+        papers = []
+        try:
+            # 处理命名空间
+            root = ET.fromstring(xml_content)
+            ns = {'atom': 'http://www.w3.org/2005/Atom'}
+            
+            for entry in root.findall('.//atom:entry', ns):
+                try:
+                    # 标题
+                    title_elem = entry.find('atom:title', ns)
+                    title = title_elem.text.strip() if title_elem is not None else ""
+                    
+                    # 摘要
+                    summary_elem = entry.find('atom:summary', ns)
+                    abstract = summary_elem.text.strip() if summary_elem is not None else ""
+                    
+                    # 作者
+                    authors = []
+                    for author in entry.findall('atom:author', ns):
+                        name_elem = author.find('atom:name', ns)
+                        if name_elem is not None:
+                            authors.append({"name": name_elem.text})
+                    
+                    # arXiv ID和URL
+                    id_elem = entry.find('atom:id', ns)
+                    arxiv_url = id_elem.text if id_elem is not None else ""
+                    arxiv_id = arxiv_url.split('/')[-1] if arxiv_url else ""
+                    
+                    # 发表日期
+                    published_elem = entry.find('atom:published', ns)
+                    year = None
+                    if published_elem is not None:
+                        try:
+                            date_str = published_elem.text[:4]  # 取前4位作为年份
+                            year = int(date_str)
+                        except:
+                            pass
+                    
+                    # 分类
+                    categories = []
+                    for category in entry.findall('atom:category', ns):
+                        term = category.get('term', '')
+                        if term:
+                            categories.append(term)
+                    
+                    paper_data = {
+                        "title": title,
+                        "abstract": abstract,
+                        "authors": authors,
+                        "journal": f"arXiv:{arxiv_id}",
+                        "year": year,
+                        "doi": None,
+                        "arxiv_id": arxiv_id,
+                        "url": arxiv_url,
+                        "source": "arxiv",
+                        "categories": categories,
+                        "citation_count": 0  # arXiv不提供引用数
+                    }
+                    
+                    if title:
+                        papers.append(paper_data)
+                        
+                except Exception as e:
+                    logger.warning(f"解析arXiv文献失败: {e}")
+                    continue
+                    
+        except Exception as e:
+            logger.error(f"解析arXiv XML失败: {e}")
+        
+        return papers
+    
+    def _parse_crossref_work(self, work: Dict) -> Optional[Dict]:
+        """解析Crossref工作记录"""
+        try:
+            # 标题
+            title_list = work.get('title', [])
+            title = title_list[0] if title_list else ""
+            
+            # 摘要 (Crossref通常不提供摘要)
+            abstract = work.get('abstract', '')
+            
+            # 作者
+            authors = []
+            for author in work.get('author', []):
+                given = author.get('given', '')
+                family = author.get('family', '')
+                name = f"{given} {family}".strip()
+                if name:
+                    authors.append({"name": name})
+            
+            # 期刊信息
+            container_title = work.get('container-title', [])
+            journal = container_title[0] if container_title else ""
+            
+            # 发表年份
+            published = work.get('published-print') or work.get('published-online')
+            year = None
+            if published and 'date-parts' in published:
+                date_parts = published['date-parts'][0]
+                if date_parts:
+                    year = date_parts[0]
+            
+            # DOI
+            doi = work.get('DOI', '')
+            
+            # URL
+            url = work.get('URL', '')
+            if not url and doi:
+                url = f"https://doi.org/{doi}"
+            
+            # 引用数 (如果有)
+            citation_count = work.get('is-referenced-by-count', 0)
+            
+            paper_data = {
+                "title": title,
+                "abstract": abstract,
+                "authors": authors,
+                "journal": journal,
+                "year": year,
+                "doi": doi,
+                "url": url,
+                "source": "crossref",
+                "citation_count": citation_count
+            }
+            
+            return paper_data if title else None
+            
+        except Exception as e:
+            logger.warning(f"解析Crossref工作记录失败: {e}")
+            return None

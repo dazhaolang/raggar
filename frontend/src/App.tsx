@@ -12,6 +12,8 @@ import ProjectPage from '@/pages/ProjectPage'
 import LiteraturePage from '@/pages/LiteraturePage'
 import AnalysisPage from '@/pages/AnalysisPage'
 import ProfilePage from '@/pages/ProfilePage'
+import ResearchDirectionPage from '@/pages/ResearchDirectionPage'
+import ExperimentDesignPage from '@/pages/ExperimentDesignPage'
 
 // 布局组件
 import MainLayout from '@/components/layout/MainLayout'
@@ -62,9 +64,11 @@ function App() {
           <Route path="/app" element={<LayoutComponent />}>
             <Route index element={<DashboardPage />} />
             <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="research-direction" element={<ResearchDirectionPage />} />
             <Route path="project/:projectId" element={<ProjectPage />} />
             <Route path="project/:projectId/literature" element={<LiteraturePage />} />
             <Route path="project/:projectId/analysis" element={<AnalysisPage />} />
+            <Route path="project/:projectId/experiment-design" element={<ExperimentDesignPage />} />
             <Route path="profile" element={<ProfilePage />} />
           </Route>
         ) : (
