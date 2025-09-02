@@ -33,6 +33,8 @@ import { useToast } from '@/hooks/use-toast'
 import TaskProgressCard from '@/components/features/TaskProgressCard'
 import LiteratureCollectionDialog from '@/components/features/LiteratureCollectionDialog'
 import QuestionDialog from '@/components/features/QuestionDialog'
+import ProjectProgressChart from '@/components/charts/ProjectProgressChart'
+import ResearchHotspotChart from '@/components/charts/ResearchHotspotChart'
 
 const ProjectPage: React.FC = () => {
   const { projectId } = useParams<{ projectId: string }>()
@@ -322,6 +324,23 @@ const ProjectPage: React.FC = () => {
                 </CardContent>
               </Card>
             </div>
+
+            {/* 项目进度甘特图 */}
+            {tasks.length > 0 && (
+              <ProjectProgressChart 
+                tasks={tasks.map((task: any) => ({
+                  id: task.id,
+                  title: task.title,
+                  status: task.status,
+                  progress: task.progress_percentage,
+                  startDate: task.created_at,
+                  estimatedEndDate: task.estimated_duration 
+                    ? new Date(new Date(task.created_at).getTime() + task.estimated_duration * 1000).toISOString()
+                    : undefined,
+                  actualEndDate: task.completed_at
+                }))}
+              />
+            )}
 
             {/* 最近任务 */}
             {tasks.length > 0 && (

@@ -1,0 +1,210 @@
+{
+  "available_models": [
+    {
+      "provider": "openai",
+      "model_name": "gpt-4-turbo-preview",
+      "features": [
+        "chat",
+        "embedding",
+        "analysis",
+        "generation"
+      ],
+      "max_tokens": 4000,
+      "is_available": true,
+      "is_default": true,
+      "cost_per_1k_tokens": 0.01,
+      "avg_response_time": 2.5
+    },
+    {
+      "provider": "openai",
+      "model_name": "gpt-3.5-turbo",
+      "features": [
+        "chat",
+        "analysis"
+      ],
+      "max_tokens": 4000,
+      "is_available": true,
+      "is_default": false,
+      "cost_per_1k_tokens": 0.002,
+      "avg_response_time": 1.8
+    },
+    {
+      "provider": "anthropic",
+      "model_name": "claude-3-sonnet-20240229",
+      "features": [
+        "chat",
+        "analysis",
+        "reasoning"
+      ],
+      "max_tokens": 4000,
+      "is_available": true,
+      "is_default": false,
+      "cost_per_1k_tokens": 0.015,
+      "avg_response_time": 3.2
+    },
+    {
+      "provider": "google",
+      "model_name": "gemini-pro",
+      "features": [
+        "chat",
+        "multimodal",
+        "analysis"
+      ],
+      "max_tokens": 4000,
+      "is_available": false,
+      "is_default": false,
+      "cost_per_1k_tokens": 0.005,
+      "avg_response_time": 2.0
+    }
+  ],
+  "ensemble_analysis": {
+    "model_responses": [
+      {
+        "provider": "openai",
+        "content": "该研究通过球磨法制备氮化硼纳米片，重点优化了工艺参数。主要创新点包括：1）系统性的参数优化；2）多种表征手段验证；3）优异的导热性能。建议进一步研究机理。",
+        "confidence": 0.85,
+        "tokens_used": 150
+      },
+      {
+        "provider": "anthropic",
+        "content": "本文采用机械球磨法制备BN纳米片，通过工艺参数优化获得高质量产品。研究亮点：工艺参数系统优化、多元表征技术应用、导热性能突出。存在的问题：缺乏机理分析，工艺放大性讨论不足。",
+        "confidence": 0.9,
+        "tokens_used": 160
+      },
+      {
+        "provider": "google",
+        "content": "研究通过球磨法制备氮化硼纳米片，优化了关键工艺参数，获得了具有优异导热性能的产品。表征结果证实了产品质量。建议补充成本分析和工业化可行性研究。",
+        "confidence": 0.8,
+        "tokens_used": 140
+      }
+    ],
+    "ensemble_result": {
+      "content": "综合多个AI模型的分析，该研究采用球磨法制备氮化硼纳米片，通过系统性的工艺参数优化，成功制备了高质量产品。主要贡献包括：1）完整的工艺参数优化体系；2）多元化表征技术的应用；3）优异导热性能的实现。建议未来研究方向：机理深入分析、成本效益评估、工业化放大研究。",
+      "confidence": 0.935,
+      "consensus_score": 0.75,
+      "models_used": 3,
+      "total_tokens": 450,
+      "method": "ensemble"
+    }
+  },
+  "adaptive_selection": [
+    {
+      "task_type": "literature_analysis",
+      "recommended": "anthropic",
+      "selected": "anthropic",
+      "success": true,
+      "scores": {
+        "openai": 0.9,
+        "anthropic": 0.9999999999999999,
+        "google": 0.6
+      },
+      "reason": "Claude擅长深度分析和推理"
+    },
+    {
+      "task_type": "content_generation",
+      "recommended": "openai",
+      "selected": "openai",
+      "success": true,
+      "scores": {
+        "openai": 1.0,
+        "anthropic": 0.7,
+        "google": 0.6
+      },
+      "reason": "GPT-4创造性和生成质量好"
+    },
+    {
+      "task_type": "data_extraction",
+      "recommended": "openai",
+      "selected": "openai",
+      "success": true,
+      "scores": {
+        "openai": 0.9,
+        "anthropic": 0.7,
+        "google": 0.6
+      },
+      "reason": "GPT-3.5效率高，成本低"
+    },
+    {
+      "task_type": "multimodal_analysis",
+      "recommended": "google",
+      "selected": "google",
+      "success": true,
+      "scores": {
+        "openai": 0.8,
+        "anthropic": 0.7,
+        "google": 0.8999999999999999
+      },
+      "reason": "Gemini多模态能力强"
+    }
+  ],
+  "performance_optimization": [
+    {
+      "name": "智能缓存",
+      "description": "缓存相似查询的结果",
+      "benefits": 0.28,
+      "costs": 0,
+      "net_benefit": 0.28,
+      "effectiveness": "中",
+      "details": {
+        "name": "智能缓存",
+        "description": "缓存相似查询的结果",
+        "cache_hit_rate": 0.65,
+        "cost_reduction": 0.4,
+        "response_time_improvement": 0.8
+      }
+    },
+    {
+      "name": "模型降级",
+      "description": "简单任务使用低成本模型",
+      "benefits": 0.18,
+      "costs": 0.039999999999999994,
+      "net_benefit": 0.14,
+      "effectiveness": "中",
+      "details": {
+        "name": "模型降级",
+        "description": "简单任务使用低成本模型",
+        "cost_reduction": 0.6,
+        "quality_retention": 0.9,
+        "speed_improvement": 0.3
+      }
+    },
+    {
+      "name": "批量处理",
+      "description": "合并相似请求批量处理",
+      "benefits": 0.125,
+      "costs": 0.04000000000000001,
+      "net_benefit": 0.08499999999999999,
+      "effectiveness": "低",
+      "details": {
+        "name": "批量处理",
+        "description": "合并相似请求批量处理",
+        "throughput_improvement": 0.5,
+        "cost_reduction": 0.25,
+        "latency_increase": 0.2
+      }
+    },
+    {
+      "name": "并行处理",
+      "description": "多个模型并行分析",
+      "benefits": 0.1,
+      "costs": 0.24,
+      "net_benefit": -0.13999999999999999,
+      "effectiveness": "低",
+      "details": {
+        "name": "并行处理",
+        "description": "多个模型并行分析",
+        "quality_improvement": 0.25,
+        "cost_increase": 1.8,
+        "time_reduction": 0.4
+      }
+    }
+  ],
+  "test_summary": {
+    "total_models": 4,
+    "available_models": 3,
+    "ensemble_confidence": 0.935,
+    "selection_accuracy": 100.0,
+    "optimization_strategies": 4
+  },
+  "generated_at": "2025-09-02T13:44:50.610595"
+}

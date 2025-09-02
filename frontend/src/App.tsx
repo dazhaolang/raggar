@@ -15,10 +15,24 @@ import ProfilePage from '@/pages/ProfilePage'
 
 // 布局组件
 import MainLayout from '@/components/layout/MainLayout'
+import MobileLayout from '@/components/layout/MobileLayout'
 import AuthLayout from '@/components/layout/AuthLayout'
+import PWAInstallPrompt from '@/components/features/PWAInstallPrompt'
+import OfflineIndicator from '@/components/features/OfflineIndicator'
+
+// PWA工具
+import { initializePWA } from '@/utils/pwa'
+import { useResponsive } from '@/hooks/useResponsive'
 
 function App() {
   const { isAuthenticated, isLoading } = useAuthStore()
+  const { isMobile } = useResponsive()
+  const [pwaFeatures, setPwaFeatures] = React.useState<any>(null)
+
+  // 初始化PWA功能
+  React.useEffect(() => {
+    initializePWA().then(setPwaFeatures)
+  }, [])
 
   if (isLoading) {
     return (
@@ -27,6 +41,9 @@ function App() {
       </div>
     )
   }
+
+  // 选择布局组件
+  const LayoutComponent = isMobile ? MobileLayout : MainLayout
 
   return (
     <>
@@ -42,7 +59,7 @@ function App() {
         
         {/* 受保护的路由 */}
         {isAuthenticated ? (
-          <Route path="/app" element={<MainLayout />}>
+          <Route path="/app" element={<LayoutComponent />}>
             <Route index element={<DashboardPage />} />
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="project/:projectId" element={<ProjectPage />} />
@@ -57,6 +74,14 @@ function App() {
         {/* 404重定向 */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      
+      {/* PWA功能组件 */}
+      {pwaFeatures && (
+        <>
+          <PWAInstallPrompt installPrompt={pwaFeatures.installPrompt} />
+          <OfflineIndicator offlineDetector={pwaFeatures.offlineDetector} />
+        </>
+      )}
       
       <Toaster />
     </>

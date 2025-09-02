@@ -1,0 +1,239 @@
+{
+  "zotero": {
+    "zotero_items": [
+      {
+        "key": "ABCD1234",
+        "version": 1001,
+        "data": {
+          "itemType": "journalArticle",
+          "title": "Advanced Synthesis of Boron Nitride Nanosheets",
+          "creators": [
+            {
+              "creatorType": "author",
+              "firstName": "John",
+              "lastName": "Smith"
+            },
+            {
+              "creatorType": "author",
+              "firstName": "Jane",
+              "lastName": "Doe"
+            }
+          ],
+          "abstractNote": "This study presents novel methods for synthesizing high-quality boron nitride nanosheets.",
+          "publicationTitle": "Nature Materials",
+          "date": "2023-05-15",
+          "DOI": "10.1038/s41563-023-1234-5",
+          "url": "https://www.nature.com/articles/s41563-023-1234-5",
+          "tags": [
+            {
+              "tag": "boron nitride"
+            },
+            {
+              "tag": "nanosheets"
+            },
+            {
+              "tag": "synthesis"
+            }
+          ]
+        }
+      },
+      {
+        "key": "EFGH5678",
+        "version": 1002,
+        "data": {
+          "itemType": "journalArticle",
+          "title": "Thermal Properties of BN Nanocomposites",
+          "creators": [
+            {
+              "creatorType": "author",
+              "firstName": "Wei",
+              "lastName": "Zhang"
+            },
+            {
+              "creatorType": "author",
+              "firstName": "Ming",
+              "lastName": "Li"
+            }
+          ],
+          "abstractNote": "Investigation of thermal conductivity in boron nitride reinforced polymer composites.",
+          "publicationTitle": "Advanced Materials",
+          "date": "2023-03-20",
+          "DOI": "10.1002/adma.202301234",
+          "tags": [
+            {
+              "tag": "thermal conductivity"
+            },
+            {
+              "tag": "nanocomposites"
+            },
+            {
+              "tag": "polymers"
+            }
+          ]
+        }
+      }
+    ],
+    "converted_literature": [
+      {
+        "title": "Advanced Synthesis of Boron Nitride Nanosheets",
+        "authors": [
+          "John Smith",
+          "Jane Doe"
+        ],
+        "abstract": "This study presents novel methods for synthesizing high-quality boron nitride nanosheets.",
+        "journal": "Nature Materials",
+        "publication_year": 2023,
+        "doi": "10.1038/s41563-023-1234-5",
+        "source_url": "https://www.nature.com/articles/s41563-023-1234-5",
+        "keywords": [
+          "boron nitride",
+          "nanosheets",
+          "synthesis"
+        ],
+        "source_platform": "zotero",
+        "zotero_key": "ABCD1234",
+        "zotero_version": 1001
+      },
+      {
+        "title": "Thermal Properties of BN Nanocomposites",
+        "authors": [
+          "Wei Zhang",
+          "Ming Li"
+        ],
+        "abstract": "Investigation of thermal conductivity in boron nitride reinforced polymer composites.",
+        "journal": "Advanced Materials",
+        "publication_year": 2023,
+        "doi": "10.1002/adma.202301234",
+        "source_url": "",
+        "keywords": [
+          "thermal conductivity",
+          "nanocomposites",
+          "polymers"
+        ],
+        "source_platform": "zotero",
+        "zotero_key": "EFGH5678",
+        "zotero_version": 1002
+      }
+    ],
+    "api_connection": {
+      "user_id": "123456",
+      "api_key": "test_api_key_abcd1234",
+      "connection_status": "success",
+      "library_count": 2,
+      "last_sync": "2025-09-02T13:36:46.929206"
+    }
+  },
+  "file_parsing": {
+    "ris_content": "TY  - JOUR\nTI  - Advanced Synthesis of Boron Nitride Nanosheets\nAU  - Smith, John\nAU  - Doe, Jane\nAB  - This study presents novel methods for synthesizing high-quality boron nitride nanosheets.\nJO  - Nature Materials\nPY  - 2023\nDO  - 10.1038/s41563-023-1234-5\nUR  - https://www.nature.com/articles/s41563-023-1234-5\nKW  - boron nitride\nKW  - nanosheets\nKW  - synthesis\nER  - \n\nTY  - JOUR\nTI  - Thermal Properties of BN Nanocomposites\nAU  - Zhang, Wei\nAU  - Li, Ming\nAB  - Investigation of thermal conductivity in boron nitride reinforced polymer composites.\nJO  - Advanced Materials\nPY  - 2023\nDO  - 10.1002/adma.202301234\nKW  - thermal conductivity\nKW  - nanocomposites\nER  - \n",
+    "bibtex_content": "@article{smith2023advanced,\n  title={Advanced Synthesis of Boron Nitride Nanosheets},\n  author={Smith, John and Doe, Jane},\n  journal={Nature Materials},\n  year={2023},\n  doi={10.1038/s41563-023-1234-5},\n  url={https://www.nature.com/articles/s41563-023-1234-5}\n}\n\n@article{zhang2023thermal,\n  title={Thermal Properties of BN Nanocomposites},\n  author={Zhang, Wei and Li, Ming},\n  journal={Advanced Materials},\n  year={2023},\n  doi={10.1002/adma.202301234}\n}\n",
+    "parsing_results": [
+      {
+        "format": "RIS",
+        "expected": 2,
+        "actual": 1,
+        "success": false
+      },
+      {
+        "format": "BibTeX",
+        "expected": 2,
+        "actual": 2,
+        "success": true
+      }
+    ],
+    "ris_count": 1,
+    "bibtex_count": 2
+  },
+  "sync_scenarios": [
+    {
+      "name": "首次完整同步",
+      "imported": 150,
+      "exported": 0,
+      "expected_imported": 150,
+      "expected_exported": 0,
+      "success": true
+    },
+    {
+      "name": "增量同步",
+      "imported": 20,
+      "exported": 0,
+      "expected_imported": 20,
+      "expected_exported": 0,
+      "success": true
+    },
+    {
+      "name": "双向同步",
+      "imported": 5,
+      "exported": 20,
+      "expected_imported": 10,
+      "expected_exported": 15,
+      "success": false
+    }
+  ],
+  "integration_configs": [
+    {
+      "platform": "zotero",
+      "user_id": "123456",
+      "api_key": "****1234",
+      "status": "connected",
+      "last_sync": "2025-09-02T13:36:46.929387",
+      "sync_count": 150,
+      "auto_sync": true
+    },
+    {
+      "platform": "mendeley",
+      "access_token": "****5678",
+      "status": "disconnected",
+      "last_sync": null,
+      "sync_count": 0,
+      "auto_sync": false
+    }
+  ],
+  "supported_formats": [
+    {
+      "format": "RIS",
+      "extensions": [
+        ".ris"
+      ],
+      "description": "Research Information Systems",
+      "supported_fields": [
+        "title",
+        "authors",
+        "abstract",
+        "journal",
+        "year",
+        "doi"
+      ]
+    },
+    {
+      "format": "BibTeX",
+      "extensions": [
+        ".bib",
+        ".bibtex"
+      ],
+      "description": "LaTeX Bibliography",
+      "supported_fields": [
+        "title",
+        "author",
+        "journal",
+        "year",
+        "doi",
+        "url"
+      ]
+    },
+    {
+      "format": "CSV",
+      "extensions": [
+        ".csv"
+      ],
+      "description": "Comma Separated Values",
+      "supported_fields": [
+        "title",
+        "authors",
+        "journal",
+        "year",
+        "abstract"
+      ]
+    }
+  ],
+  "generated_at": "2025-09-02T13:36:46.929391"
+}

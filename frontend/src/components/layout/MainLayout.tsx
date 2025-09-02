@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 import { useAuthStore } from '@/stores/authStore'
+import LanguageSwitcher from '@/components/features/LanguageSwitcher'
 
 const MainLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -164,6 +165,9 @@ const MainLayout: React.FC = () => {
             </div>
 
             <div className="flex items-center space-x-4">
+              {/* 语言切换 */}
+              <LanguageSwitcher variant="icon" />
+
               {/* 通知 */}
               <Button variant="ghost" size="sm">
                 <Bell className="h-5 w-5" />

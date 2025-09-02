@@ -1,0 +1,279 @@
+{
+  "year_distribution": [
+    {
+      "year": 2015,
+      "count": 20
+    },
+    {
+      "year": 2016,
+      "count": 5
+    },
+    {
+      "year": 2017,
+      "count": 20
+    },
+    {
+      "year": 2018,
+      "count": 35
+    },
+    {
+      "year": 2019,
+      "count": 20
+    },
+    {
+      "year": 2020,
+      "count": 35
+    },
+    {
+      "year": 2021,
+      "count": 50
+    },
+    {
+      "year": 2022,
+      "count": 35
+    },
+    {
+      "year": 2023,
+      "count": 50
+    },
+    {
+      "year": 2024,
+      "count": 65
+    },
+    {
+      "year": 2025,
+      "count": 50
+    }
+  ],
+  "journal_distribution": [
+    {
+      "journal": "Nature",
+      "count": 25
+    },
+    {
+      "journal": "Science",
+      "count": 20
+    },
+    {
+      "journal": "Advanced Materials",
+      "count": 18
+    },
+    {
+      "journal": "ACS Nano",
+      "count": 15
+    },
+    {
+      "journal": "Chemical Reviews",
+      "count": 12
+    },
+    {
+      "journal": "Nano Letters",
+      "count": 10
+    },
+    {
+      "journal": "Journal of Materials Chemistry",
+      "count": 8
+    },
+    {
+      "journal": "Applied Physics Letters",
+      "count": 6
+    },
+    {
+      "journal": "其他期刊",
+      "count": 45
+    }
+  ],
+  "keyword_hotspots": [
+    {
+      "keyword": "氮化硼",
+      "frequency": 45,
+      "trend": "up",
+      "category": "材料"
+    },
+    {
+      "keyword": "纳米片",
+      "frequency": 38,
+      "trend": "up",
+      "category": "结构"
+    },
+    {
+      "keyword": "制备方法",
+      "frequency": 32,
+      "trend": "stable",
+      "category": "工艺"
+    },
+    {
+      "keyword": "球磨法",
+      "frequency": 28,
+      "trend": "down",
+      "category": "工艺"
+    },
+    {
+      "keyword": "表征",
+      "frequency": 25,
+      "trend": "stable",
+      "category": "分析"
+    },
+    {
+      "keyword": "复合材料",
+      "frequency": 22,
+      "trend": "up",
+      "category": "应用"
+    },
+    {
+      "keyword": "导热性能",
+      "frequency": 20,
+      "trend": "up",
+      "category": "性能"
+    },
+    {
+      "keyword": "机械性能",
+      "frequency": 18,
+      "trend": "stable",
+      "category": "性能"
+    },
+    {
+      "keyword": "超声法",
+      "frequency": 15,
+      "trend": "up",
+      "category": "工艺"
+    },
+    {
+      "keyword": "化学气相沉积",
+      "frequency": 12,
+      "trend": "up",
+      "category": "工艺"
+    },
+    {
+      "keyword": "拉曼光谱",
+      "frequency": 10,
+      "trend": "stable",
+      "category": "表征"
+    },
+    {
+      "keyword": "扫描电镜",
+      "frequency": 9,
+      "trend": "stable",
+      "category": "表征"
+    },
+    {
+      "keyword": "热稳定性",
+      "frequency": 8,
+      "trend": "up",
+      "category": "性能"
+    },
+    {
+      "keyword": "电化学性能",
+      "frequency": 7,
+      "trend": "up",
+      "category": "性能"
+    },
+    {
+      "keyword": "分子动力学",
+      "frequency": 6,
+      "trend": "up",
+      "category": "计算"
+    }
+  ],
+  "citation_trends": [
+    {
+      "year": 2020,
+      "avgCitations": 15,
+      "totalCitations": 150,
+      "literatureCount": 10
+    },
+    {
+      "year": 2021,
+      "avgCitations": 23,
+      "totalCitations": 253,
+      "literatureCount": 11
+    },
+    {
+      "year": 2022,
+      "avgCitations": 21,
+      "totalCitations": 252,
+      "literatureCount": 12
+    },
+    {
+      "year": 2023,
+      "avgCitations": 29,
+      "totalCitations": 377,
+      "literatureCount": 13
+    },
+    {
+      "year": 2024,
+      "avgCitations": 27,
+      "totalCitations": 270,
+      "literatureCount": 10
+    },
+    {
+      "year": 2025,
+      "avgCitations": 35,
+      "totalCitations": 385,
+      "literatureCount": 11
+    }
+  ],
+  "task_progress": [
+    {
+      "id": 1,
+      "title": "文献采集",
+      "status": "completed",
+      "progress": 100,
+      "startDate": "2025-08-03T13:05:42.375410",
+      "estimatedEndDate": "2025-08-05T13:05:42.375410",
+      "actualEndDate": "2025-08-05T13:05:42.375410"
+    },
+    {
+      "id": 2,
+      "title": "文献初筛",
+      "status": "completed",
+      "progress": 100,
+      "startDate": "2025-08-04T13:05:42.375410",
+      "estimatedEndDate": "2025-08-05T13:05:42.375410",
+      "actualEndDate": "2025-08-05T13:05:42.375410"
+    },
+    {
+      "id": 3,
+      "title": "PDF解析",
+      "status": "running",
+      "progress": 80,
+      "startDate": "2025-08-05T13:05:42.375410",
+      "estimatedEndDate": "2025-08-10T13:05:42.375410",
+      "actualEndDate": null
+    },
+    {
+      "id": 4,
+      "title": "轻结构化处理",
+      "status": "running",
+      "progress": 20,
+      "startDate": "2025-08-06T13:05:42.375410",
+      "estimatedEndDate": "2025-08-09T13:05:42.375410",
+      "actualEndDate": null
+    },
+    {
+      "id": 5,
+      "title": "经验增强生成",
+      "status": "pending",
+      "progress": 0,
+      "startDate": "2025-08-07T13:05:42.375410",
+      "estimatedEndDate": "2025-08-14T13:05:42.375410",
+      "actualEndDate": null
+    },
+    {
+      "id": 6,
+      "title": "主经验库构建",
+      "status": "pending",
+      "progress": 0,
+      "startDate": "2025-08-08T13:05:42.375410",
+      "estimatedEndDate": "2025-08-10T13:05:42.375410",
+      "actualEndDate": null
+    }
+  ],
+  "generated_at": "2025-09-02T13:05:42.375452",
+  "data_summary": {
+    "total_literature": 385,
+    "total_journals": 9,
+    "total_keywords": 15,
+    "project_duration_days": 6
+  }
+}

@@ -163,13 +163,205 @@
   @apply list-decimal list-inside mb-3 text-gray-600;
 }
 
-/* 响应式设计 */
+/* PWA和移动端优化 */
+@supports (display: standalone) {
+  body {
+    /* PWA模式下的样式调整 */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+/* 移动端触摸优化 */
 @media (max-width: 768px) {
+  /* 基础布局 */
   .research-card {
     @apply mx-2;
   }
   
   .container {
     @apply px-4;
+  }
+
+  /* 触摸目标大小优化 */
+  button, 
+  .clickable {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* 输入框优化 */
+  input, 
+  textarea, 
+  select {
+    font-size: 16px; /* 防止iOS缩放 */
+  }
+
+  /* 滚动优化 */
+  .scroll-container {
+    -webkit-overflow-scrolling: touch;
+    overflow-scrolling: touch;
+  }
+
+  /* 卡片间距优化 */
+  .mobile-card {
+    @apply p-4 rounded-lg shadow-sm border;
+    margin-bottom: 12px;
+  }
+
+  /* 文本大小优化 */
+  .mobile-title {
+    @apply text-xl font-bold;
+  }
+
+  .mobile-subtitle {
+    @apply text-lg font-semibold;
+  }
+
+  .mobile-body {
+    @apply text-base leading-relaxed;
+  }
+
+  /* 按钮优化 */
+  .mobile-button {
+    @apply h-12 px-6 text-base font-medium rounded-lg;
+  }
+
+  .mobile-button-sm {
+    @apply h-10 px-4 text-sm font-medium rounded-md;
+  }
+
+  /* 导航优化 */
+  .mobile-nav {
+    @apply fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg;
+    height: 60px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* 表格响应式 */
+  .mobile-table {
+    @apply block overflow-x-auto whitespace-nowrap;
+  }
+
+  .mobile-table th,
+  .mobile-table td {
+    @apply px-2 py-3 text-sm;
+  }
+}
+
+/* 平板优化 */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .tablet-grid {
+    @apply grid-cols-2;
+  }
+
+  .tablet-card {
+    @apply p-5;
+  }
+}
+
+/* 横屏优化 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .landscape-compact {
+    @apply py-2;
+  }
+
+  .landscape-nav {
+    height: 50px;
+  }
+}
+
+/* 高分辨率屏幕优化 */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .high-dpi-image {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+  }
+}
+
+/* 暗色模式适配 */
+@media (prefers-color-scheme: dark) {
+  .auto-dark {
+    @apply bg-gray-900 text-white;
+  }
+}
+
+/* 减少动画（用户偏好） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 高对比度模式 */
+@media (prefers-contrast: high) {
+  .high-contrast {
+    @apply border-2 border-black;
+  }
+}
+
+/* 离线状态样式 */
+.offline-mode {
+  @apply opacity-75 pointer-events-none;
+}
+
+.offline-mode::after {
+  content: "离线模式";
+  @apply absolute top-0 right-0 bg-red-500 text-white text-xs px-2 py-1 rounded-bl-md;
+}
+
+/* 加载状态样式 */
+.loading-skeleton {
+  @apply animate-pulse bg-gray-200 rounded;
+}
+
+.loading-text {
+  @apply h-4 bg-gray-200 rounded;
+}
+
+.loading-title {
+  @apply h-6 bg-gray-200 rounded;
+}
+
+/* 手势操作样式 */
+.swipe-indicator {
+  @apply absolute top-1/2 transform -translate-y-1/2 opacity-50;
+}
+
+.swipe-left {
+  @apply right-4;
+}
+
+.swipe-right {
+  @apply left-4;
+}
+
+/* 无障碍优化 */
+.focus-visible {
+  @apply outline-2 outline-primary outline-offset-2;
+}
+
+.sr-only {
+  @apply absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0;
+}
+
+/* 打印样式 */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .print-break-before {
+    page-break-before: always;
+  }
+
+  .print-break-after {
+    page-break-after: always;
   }
 }

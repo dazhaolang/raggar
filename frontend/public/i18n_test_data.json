@@ -1,0 +1,85 @@
+{
+  "ui_elements": {
+    "zh": {
+      "buttons": [
+        "创建项目",
+        "采集文献",
+        "智能问答",
+        "生成想法"
+      ],
+      "messages": [
+        "操作成功",
+        "数据已保存",
+        "任务已启动"
+      ],
+      "labels": [
+        "项目名称",
+        "研究方向",
+        "关键词",
+        "描述"
+      ]
+    },
+    "en": {
+      "buttons": [
+        "Create Project",
+        "Collect Literature",
+        "Ask Question",
+        "Generate Ideas"
+      ],
+      "messages": [
+        "Operation Successful",
+        "Data Saved",
+        "Task Started"
+      ],
+      "labels": [
+        "Project Name",
+        "Research Direction",
+        "Keywords",
+        "Description"
+      ]
+    }
+  },
+  "sample_projects": {
+    "zh": [
+      {
+        "name": "氮化硼纳米材料研究",
+        "description": "研究氮化硼纳米片的制备方法和性能优化",
+        "keywords": [
+          "氮化硼",
+          "纳米材料",
+          "制备工艺"
+        ]
+      },
+      {
+        "name": "石墨烯复合材料开发",
+        "description": "开发高性能石墨烯复合材料及其应用",
+        "keywords": [
+          "石墨烯",
+          "复合材料",
+          "导电性能"
+        ]
+      }
+    ],
+    "en": [
+      {
+        "name": "Boron Nitride Nanomaterial Research",
+        "description": "Research on preparation methods and performance optimization of boron nitride nanosheets",
+        "keywords": [
+          "boron nitride",
+          "nanomaterials",
+          "synthesis"
+        ]
+      },
+      {
+        "name": "Graphene Composite Development",
+        "description": "Development of high-performance graphene composites and their applications",
+        "keywords": [
+          "graphene",
+          "composites",
+          "conductivity"
+        ]
+      }
+    ]
+  },
+  "generated_at": "2025-09-02T13:28:47.976662"
+}
