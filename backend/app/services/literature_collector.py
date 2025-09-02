@@ -148,7 +148,7 @@ class EnhancedLiteratureCollector:
         
         async with aiohttp.ClientSession() as session:
             for keyword in keywords:
-                await self.rate_limiter.acquire()
+                await self.semantic_scholar_limiter.acquire()
                 
                 url = "https://api.semanticscholar.org/graph/v1/paper/search"
                 params = {
@@ -395,7 +395,7 @@ class EnhancedLiteratureCollector:
         
         async with aiohttp.ClientSession() as session:
             for keyword in keywords:
-                await self.rate_limiter.acquire()
+                await self.google_scholar_limiter.acquire()
                 
                 # Google Scholar搜索URL
                 query = quote(" ".join(keywords) if len(keywords) > 1 else keyword)
