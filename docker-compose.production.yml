@@ -1,0 +1,433 @@
+version: '3.8'
+
+services:
+  # Nginx 负载均衡器
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - static_files:/var/www/static:ro
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      - backend-1
+      - backend-2
+      - backend-3
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 后端服务实例
+  backend-1: &backend
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile.production
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-master:5432/research_platform
+      - READ_DATABASE_URL=postgresql://postgres:postgres123@postgres-replica:5432/research_platform
+      - REDIS_URL=redis://redis-master:6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - SEMANTIC_SCHOLAR_API_KEY=${SEMANTIC_SCHOLAR_API_KEY}
+      - INSTANCE_ID=backend-1
+      - PROMETHEUS_PORT=9090
+    depends_on:
+      - postgres-master
+      - redis-master
+    volumes:
+      - uploaded_files:/app/uploads
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  backend-2:
+    <<: *backend
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-master:5432/research_platform
+      - READ_DATABASE_URL=postgresql://postgres:postgres123@postgres-replica:5432/research_platform
+      - REDIS_URL=redis://redis-master:6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - SEMANTIC_SCHOLAR_API_KEY=${SEMANTIC_SCHOLAR_API_KEY}
+      - INSTANCE_ID=backend-2
+      - PROMETHEUS_PORT=9091
+
+  backend-3:
+    <<: *backend
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-master:5432/research_platform
+      - READ_DATABASE_URL=postgresql://postgres:postgres123@postgres-replica:5432/research_platform
+      - REDIS_URL=redis://redis-master:6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - SEMANTIC_SCHOLAR_API_KEY=${SEMANTIC_SCHOLAR_API_KEY}
+      - INSTANCE_ID=backend-3
+      - PROMETHEUS_PORT=9092
+
+  # Celery 工作节点
+  celery-worker-ai: &celery-worker
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile.production
+    command: celery -A app.celery worker --loglevel=info --concurrency=4 --queues=ai_queue --hostname=ai-worker@%h
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-master:5432/research_platform
+      - REDIS_URL=redis://redis-master:6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - WORKER_TYPE=ai
+    depends_on:
+      - postgres-master
+      - redis-master
+    volumes:
+      - uploaded_files:/app/uploads
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '1.0'
+          memory: 1G
+
+  celery-worker-file:
+    <<: *celery-worker
+    command: celery -A app.celery worker --loglevel=info --concurrency=2 --queues=file_queue --hostname=file-worker@%h
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-master:5432/research_platform
+      - REDIS_URL=redis://redis-master:6379
+      - WORKER_TYPE=file
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+
+  celery-worker-general:
+    <<: *celery-worker
+    command: celery -A app.celery worker --loglevel=info --concurrency=4 --queues=default,email_queue --hostname=general-worker@%h
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-master:5432/research_platform
+      - REDIS_URL=redis://redis-master:6379
+      - WORKER_TYPE=general
+
+  # Celery Beat 调度器
+  celery-beat:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile.production
+    command: celery -A app.celery beat --loglevel=info --schedule=/app/celerybeat-schedule
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-master:5432/research_platform
+      - REDIS_URL=redis://redis-master:6379
+    depends_on:
+      - postgres-master
+      - redis-master
+    volumes:
+      - celery_beat_data:/app
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # Flower - Celery 监控
+  flower:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile.production
+    command: celery -A app.celery flower --port=5555 --broker=redis://redis-master:6379/1
+    ports:
+      - "5555:5555"
+    environment:
+      - REDIS_URL=redis://redis-master:6379
+    depends_on:
+      - redis-master
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # PostgreSQL 主库
+  postgres-master:
+    image: pgvector/pgvector:pg15
+    environment:
+      POSTGRES_DB: research_platform
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_REPLICATION_USER: replicator
+      POSTGRES_REPLICATION_PASSWORD: replicator123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_master_data:/var/lib/postgresql/data
+      - ./backend/sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf
+    command: |
+      postgres 
+      -c config_file=/etc/postgresql/postgresql.conf
+      -c hba_file=/etc/postgresql/pg_hba.conf
+      -c wal_level=replica
+      -c max_wal_senders=3
+      -c max_replication_slots=3
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+        reservations:
+          cpus: '1.0'
+          memory: 2G
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # PostgreSQL 从库（只读）
+  postgres-replica:
+    image: pgvector/pgvector:pg15
+    environment:
+      POSTGRES_MASTER_SERVICE: postgres-master
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_REPLICATION_USER: replicator
+      POSTGRES_REPLICATION_PASSWORD: replicator123
+    volumes:
+      - postgres_replica_data:/var/lib/postgresql/data
+    command: |
+      bash -c "
+      until pg_basebackup -h postgres-master -D /var/lib/postgresql/data -U replicator -v -P -W; do
+        echo 'Waiting for master to be available...'
+        sleep 5s
+      done
+      echo 'standby_mode = on' >> /var/lib/postgresql/data/recovery.conf
+      echo 'primary_conninfo = host=postgres-master port=5432 user=replicator' >> /var/lib/postgresql/data/recovery.conf
+      postgres
+      "
+    depends_on:
+      - postgres-master
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2G
+
+  # Redis 主节点
+  redis-master:
+    image: redis:7-alpine
+    command: |
+      redis-server 
+      --appendonly yes 
+      --maxmemory 2gb 
+      --maxmemory-policy allkeys-lru
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_master_data:/data
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis 从节点
+  redis-replica:
+    image: redis:7-alpine
+    command: |
+      redis-server 
+      --appendonly yes 
+      --replicaof redis-master 6379
+      --maxmemory 1gb
+      --maxmemory-policy allkeys-lru
+    depends_on:
+      - redis-master
+    volumes:
+      - redis_replica_data:/data
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # Redis Sentinel
+  redis-sentinel:
+    image: redis:7-alpine
+    command: redis-sentinel /etc/redis/sentinel.conf
+    volumes:
+      - ./redis/sentinel.conf:/etc/redis/sentinel.conf:ro
+    depends_on:
+      - redis-master
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      replicas: 3
+
+  # 前端服务
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile.production
+    environment:
+      - REACT_APP_API_URL=http://localhost/api
+      - NODE_ENV=production
+    volumes:
+      - static_files:/app/build
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # Prometheus 监控
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.enable-lifecycle'
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # Grafana 可视化
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    depends_on:
+      - prometheus
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # Elasticsearch (日志存储)
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.5.0
+    environment:
+      - discovery.type=single-node
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+      - xpack.security.enabled=false
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - app-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  # Logstash (日志处理)
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.5.0
+    volumes:
+      - ./logging/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+    ports:
+      - "5044:5044"
+    depends_on:
+      - elasticsearch
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # Kibana (日志可视化)
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.5.0
+    ports:
+      - "5601:5601"
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # Filebeat (日志收集)
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.5.0
+    user: root
+    volumes:
+      - ./logging/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - filebeat_data:/usr/share/filebeat/data
+    depends_on:
+      - logstash
+    networks:
+      - app-network
+    restart: unless-stopped
+
+volumes:
+  postgres_master_data:
+  postgres_replica_data:
+  redis_master_data:
+  redis_replica_data:
+  uploaded_files:
+  static_files:
+  celery_beat_data:
+  prometheus_data:
+  grafana_data:
+  elasticsearch_data:
+  filebeat_data:
+  nginx_logs:
+
+networks:
+  app-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
