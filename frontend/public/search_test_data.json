@@ -1,0 +1,245 @@
+{
+  "test_literature": [
+    {
+      "id": 1,
+      "title": "High-Quality Boron Nitride Nanosheets Prepared by Ball Milling",
+      "authors": [
+        "Zhang Wei",
+        "Li Ming",
+        "Wang Xiaoli"
+      ],
+      "abstract": "This study presents a novel ball milling method for preparing high-quality boron nitride nanosheets with excellent thermal conductivity.",
+      "journal": "Nature Materials",
+      "publication_year": 2023,
+      "citation_count": 156,
+      "quality_score": 92.5,
+      "is_processed": true
+    },
+    {
+      "id": 2,
+      "title": "Ultrasonic Synthesis of BN Nanosheets for Thermal Management",
+      "authors": [
+        "Chen Jian",
+        "Liu Hui",
+        "Yang Feng"
+      ],
+      "abstract": "Ultrasonic method enables efficient synthesis of boron nitride nanosheets with superior thermal properties for electronic applications.",
+      "journal": "Science",
+      "publication_year": 2022,
+      "citation_count": 203,
+      "quality_score": 95.2,
+      "is_processed": true
+    },
+    {
+      "id": 3,
+      "title": "Chemical Vapor Deposition of Boron Nitride Films",
+      "authors": [
+        "Brown John",
+        "Smith Sarah"
+      ],
+      "abstract": "CVD method for growing boron nitride films on various substrates with controlled thickness and properties.",
+      "journal": "Advanced Materials",
+      "publication_year": 2021,
+      "citation_count": 78,
+      "quality_score": 72.3,
+      "is_processed": true
+    },
+    {
+      "id": 4,
+      "title": "Mechanical Properties of BN Nanocomposites",
+      "authors": [
+        "Davis Michael",
+        "Wilson Jennifer"
+      ],
+      "abstract": "Investigation of mechanical properties enhancement in polymer composites reinforced with boron nitride nanoparticles.",
+      "journal": "Composites Science and Technology",
+      "publication_year": 2020,
+      "citation_count": 45,
+      "quality_score": 68.7,
+      "is_processed": false
+    },
+    {
+      "id": 5,
+      "title": "Study on BN Preparation Methods",
+      "authors": [
+        "Kim Soo",
+        "Park Min"
+      ],
+      "abstract": "A review of various preparation methods for boron nitride materials and their applications.",
+      "journal": "Materials Research Bulletin",
+      "publication_year": 2019,
+      "citation_count": 12,
+      "quality_score": 45.2,
+      "is_processed": false
+    }
+  ],
+  "search_suggestions": [
+    {
+      "text": "boron nitride",
+      "type": "keyword",
+      "frequency": 45,
+      "category": "材料"
+    },
+    {
+      "text": "nanosheets",
+      "type": "keyword",
+      "frequency": 38,
+      "category": "结构"
+    },
+    {
+      "text": "ball milling",
+      "type": "keyword",
+      "frequency": 28,
+      "category": "工艺"
+    },
+    {
+      "text": "thermal conductivity",
+      "type": "keyword",
+      "frequency": 25,
+      "category": "性能"
+    },
+    {
+      "text": "Zhang Wei",
+      "type": "author",
+      "frequency": 12
+    },
+    {
+      "text": "Nature Materials",
+      "type": "journal",
+      "frequency": 8
+    },
+    {
+      "text": "ultrasonic synthesis",
+      "type": "recent",
+      "frequency": 15
+    },
+    {
+      "text": "CVD method",
+      "type": "popular",
+      "frequency": 20
+    }
+  ],
+  "search_history": [
+    {
+      "id": "history_1",
+      "query": "boron nitride nanosheets",
+      "filters": {
+        "keywords": [
+          "boron nitride",
+          "nanosheets"
+        ],
+        "yearRange": {
+          "start": 2020,
+          "end": 2023
+        },
+        "minCitations": 50,
+        "sortBy": "citations"
+      },
+      "timestamp": "2025-09-02T11:10:44.219501",
+      "resultCount": 15,
+      "isFavorite": true
+    },
+    {
+      "id": "history_2",
+      "query": "ball milling method",
+      "filters": {
+        "keywords": [
+          "ball milling"
+        ],
+        "authors": [
+          "Zhang Wei"
+        ],
+        "minQualityScore": 70
+      },
+      "timestamp": "2025-09-02T07:10:44.219501",
+      "resultCount": 8,
+      "isFavorite": false
+    },
+    {
+      "id": "history_3",
+      "query": "thermal conductivity",
+      "filters": {
+        "keywords": [
+          "thermal conductivity"
+        ],
+        "journals": [
+          "Nature Materials",
+          "Science"
+        ],
+        "yearRange": {
+          "start": 2022
+        }
+      },
+      "timestamp": "2025-09-01T13:10:44.219501",
+      "resultCount": 23,
+      "isFavorite": true
+    },
+    {
+      "id": "history_4",
+      "query": "高质量文献",
+      "filters": {
+        "minCitations": 100,
+        "minQualityScore": 80,
+        "processingStatus": [
+          "processed"
+        ]
+      },
+      "timestamp": "2025-08-30T13:10:44.219501",
+      "resultCount": 12,
+      "isFavorite": false
+    }
+  ],
+  "filter_test_cases": [
+    {
+      "name": "高质量文献筛选",
+      "filters": {
+        "minCitations": 100,
+        "minQualityScore": 80,
+        "processingStatus": [
+          "processed"
+        ]
+      },
+      "expected_count": 2,
+      "description": "筛选引用数≥100且质量评分≥80的已处理文献"
+    },
+    {
+      "name": "近年文献筛选",
+      "filters": {
+        "yearRange": {
+          "start": 2022,
+          "end": 2023
+        },
+        "sortBy": "year",
+        "sortOrder": "desc"
+      },
+      "expected_count": 2,
+      "description": "筛选2022-2023年的文献，按年份降序排列"
+    },
+    {
+      "name": "作者筛选",
+      "filters": {
+        "authors": [
+          "Zhang Wei"
+        ],
+        "sortBy": "citations",
+        "sortOrder": "desc"
+      },
+      "expected_count": 1,
+      "description": "筛选张伟作者的文献，按引用数降序排列"
+    },
+    {
+      "name": "关键词组合筛选",
+      "filters": {
+        "keywords": [
+          "boron nitride",
+          "nanosheets"
+        ],
+        "title": "boron nitride",
+        "minCitations": 50
+      },
+      "expected_count": 2,
+      "description": "组合关键词、标题和引用数筛选"
+    }
+  ],
+  "generated_at": "2025-09-02T13:10:44.219542"
+}

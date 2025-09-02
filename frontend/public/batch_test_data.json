@@ -1,0 +1,372 @@
+{
+  "test_literature": [
+    {
+      "id": 1,
+      "title": "Research Paper 1: Advanced Study in Field 2",
+      "authors": [
+        "Author 1A",
+        "Author 1B"
+      ],
+      "abstract": "This is the abstract for paper 1. It contains important research findings.",
+      "journal": "Journal 2",
+      "publication_year": 2021,
+      "citation_count": 15,
+      "quality_score": 60,
+      "is_processed": true,
+      "relevance_score": 0.6
+    },
+    {
+      "id": 2,
+      "title": "Research Paper 2: Advanced Study in Field 3",
+      "authors": [
+        "Author 2A",
+        "Author 2B"
+      ],
+      "abstract": "This is the abstract for paper 2. It contains important research findings.",
+      "journal": "Journal 3",
+      "publication_year": 2022,
+      "citation_count": 30,
+      "quality_score": 70,
+      "is_processed": true,
+      "relevance_score": 0.7
+    },
+    {
+      "id": 3,
+      "title": "Research Paper 3: Advanced Study in Field 4",
+      "authors": [
+        "Author 3A",
+        "Author 3B"
+      ],
+      "abstract": "This is the abstract for paper 3. It contains important research findings.",
+      "journal": "Journal 1",
+      "publication_year": 2023,
+      "citation_count": 45,
+      "quality_score": 80,
+      "is_processed": false,
+      "relevance_score": 0.8
+    },
+    {
+      "id": 4,
+      "title": "Research Paper 4: Advanced Study in Field 5",
+      "authors": [
+        "Author 4A",
+        "Author 4B"
+      ],
+      "abstract": "This is the abstract for paper 4. It contains important research findings.",
+      "journal": "Journal 2",
+      "publication_year": 2020,
+      "citation_count": 60,
+      "quality_score": 90,
+      "is_processed": true,
+      "relevance_score": 0.9
+    },
+    {
+      "id": 5,
+      "title": "Research Paper 5: Advanced Study in Field 1",
+      "authors": [
+        "Author 5A",
+        "Author 5B"
+      ],
+      "abstract": "This is the abstract for paper 5. It contains important research findings.",
+      "journal": "Journal 3",
+      "publication_year": 2021,
+      "citation_count": 75,
+      "quality_score": 50,
+      "is_processed": true,
+      "relevance_score": 0.5
+    },
+    {
+      "id": 6,
+      "title": "Research Paper 6: Advanced Study in Field 2",
+      "authors": [
+        "Author 6A",
+        "Author 6B"
+      ],
+      "abstract": "This is the abstract for paper 6. It contains important research findings.",
+      "journal": "Journal 1",
+      "publication_year": 2022,
+      "citation_count": 90,
+      "quality_score": 60,
+      "is_processed": false,
+      "relevance_score": 0.6
+    },
+    {
+      "id": 7,
+      "title": "Research Paper 7: Advanced Study in Field 3",
+      "authors": [
+        "Author 7A",
+        "Author 7B"
+      ],
+      "abstract": "This is the abstract for paper 7. It contains important research findings.",
+      "journal": "Journal 2",
+      "publication_year": 2023,
+      "citation_count": 70,
+      "quality_score": 70,
+      "is_processed": true,
+      "relevance_score": 0.7
+    },
+    {
+      "id": 8,
+      "title": "Research Paper 8: Advanced Study in Field 4",
+      "authors": [
+        "Author 8A",
+        "Author 8B"
+      ],
+      "abstract": "This is the abstract for paper 8. It contains important research findings.",
+      "journal": "Journal 3",
+      "publication_year": 2020,
+      "citation_count": 85,
+      "quality_score": 80,
+      "is_processed": true,
+      "relevance_score": 0.8
+    },
+    {
+      "id": 9,
+      "title": "Research Paper 9: Advanced Study in Field 5",
+      "authors": [
+        "Author 9A",
+        "Author 9B"
+      ],
+      "abstract": "This is the abstract for paper 9. It contains important research findings.",
+      "journal": "Journal 1",
+      "publication_year": 2021,
+      "citation_count": 100,
+      "quality_score": 90,
+      "is_processed": false,
+      "relevance_score": 0.9
+    },
+    {
+      "id": 10,
+      "title": "Research Paper 10: Advanced Study in Field 1",
+      "authors": [
+        "Author 10A",
+        "Author 10B"
+      ],
+      "abstract": "This is the abstract for paper 10. It contains important research findings.",
+      "journal": "Journal 2",
+      "publication_year": 2022,
+      "citation_count": 115,
+      "quality_score": 50,
+      "is_processed": true,
+      "relevance_score": 0.5
+    },
+    {
+      "id": 11,
+      "title": "Research Paper 11: Advanced Study in Field 2",
+      "authors": [
+        "Author 11A",
+        "Author 11B"
+      ],
+      "abstract": "This is the abstract for paper 11. It contains important research findings.",
+      "journal": "Journal 3",
+      "publication_year": 2023,
+      "citation_count": 130,
+      "quality_score": 60,
+      "is_processed": true,
+      "relevance_score": 0.6
+    },
+    {
+      "id": 12,
+      "title": "Research Paper 12: Advanced Study in Field 3",
+      "authors": [
+        "Author 12A",
+        "Author 12B"
+      ],
+      "abstract": "This is the abstract for paper 12. It contains important research findings.",
+      "journal": "Journal 1",
+      "publication_year": 2020,
+      "citation_count": 145,
+      "quality_score": 70,
+      "is_processed": false,
+      "relevance_score": 0.7
+    },
+    {
+      "id": 13,
+      "title": "Research Paper 13: Advanced Study in Field 4",
+      "authors": [
+        "Author 13A",
+        "Author 13B"
+      ],
+      "abstract": "This is the abstract for paper 13. It contains important research findings.",
+      "journal": "Journal 2",
+      "publication_year": 2021,
+      "citation_count": 160,
+      "quality_score": 80,
+      "is_processed": true,
+      "relevance_score": 0.8
+    },
+    {
+      "id": 14,
+      "title": "Research Paper 14: Advanced Study in Field 5",
+      "authors": [
+        "Author 14A",
+        "Author 14B"
+      ],
+      "abstract": "This is the abstract for paper 14. It contains important research findings.",
+      "journal": "Journal 3",
+      "publication_year": 2022,
+      "citation_count": 140,
+      "quality_score": 90,
+      "is_processed": true,
+      "relevance_score": 0.9
+    },
+    {
+      "id": 15,
+      "title": "Research Paper 15: Advanced Study in Field 1",
+      "authors": [
+        "Author 15A",
+        "Author 15B"
+      ],
+      "abstract": "This is the abstract for paper 15. It contains important research findings.",
+      "journal": "Journal 1",
+      "publication_year": 2023,
+      "citation_count": 155,
+      "quality_score": 50,
+      "is_processed": false,
+      "relevance_score": 0.5
+    },
+    {
+      "id": 16,
+      "title": "Research Paper 16: Advanced Study in Field 2",
+      "authors": [
+        "Author 16A",
+        "Author 16B"
+      ],
+      "abstract": "This is the abstract for paper 16. It contains important research findings.",
+      "journal": "Journal 2",
+      "publication_year": 2020,
+      "citation_count": 170,
+      "quality_score": 60,
+      "is_processed": true,
+      "relevance_score": 0.6
+    },
+    {
+      "id": 17,
+      "title": "Research Paper 17: Advanced Study in Field 3",
+      "authors": [
+        "Author 17A",
+        "Author 17B"
+      ],
+      "abstract": "This is the abstract for paper 17. It contains important research findings.",
+      "journal": "Journal 3",
+      "publication_year": 2021,
+      "citation_count": 185,
+      "quality_score": 70,
+      "is_processed": true,
+      "relevance_score": 0.7
+    },
+    {
+      "id": 18,
+      "title": "Research Paper 18: Advanced Study in Field 4",
+      "authors": [
+        "Author 18A",
+        "Author 18B"
+      ],
+      "abstract": "This is the abstract for paper 18. It contains important research findings.",
+      "journal": "Journal 1",
+      "publication_year": 2022,
+      "citation_count": 200,
+      "quality_score": 80,
+      "is_processed": false,
+      "relevance_score": 0.8
+    },
+    {
+      "id": 19,
+      "title": "Research Paper 19: Advanced Study in Field 5",
+      "authors": [
+        "Author 19A",
+        "Author 19B"
+      ],
+      "abstract": "This is the abstract for paper 19. It contains important research findings.",
+      "journal": "Journal 2",
+      "publication_year": 2023,
+      "citation_count": 215,
+      "quality_score": 90,
+      "is_processed": true,
+      "relevance_score": 0.9
+    },
+    {
+      "id": 20,
+      "title": "Research Paper 20: Advanced Study in Field 1",
+      "authors": [
+        "Author 20A",
+        "Author 20B"
+      ],
+      "abstract": "This is the abstract for paper 20. It contains important research findings.",
+      "journal": "Journal 3",
+      "publication_year": 2020,
+      "citation_count": 230,
+      "quality_score": 50,
+      "is_processed": true,
+      "relevance_score": 0.5
+    }
+  ],
+  "operation_test_results": [
+    {
+      "name": "导出高质量文献",
+      "operation": "export",
+      "selected_count": 8,
+      "expected_count": 8,
+      "duration": 0.8000853061676025,
+      "success": true
+    },
+    {
+      "name": "收藏近年文献",
+      "operation": "favorite",
+      "selected_count": 5,
+      "expected_count": 5,
+      "duration": 0.5000882148742676,
+      "success": true
+    },
+    {
+      "name": "标记未处理文献",
+      "operation": "tag",
+      "selected_count": 6,
+      "expected_count": 6,
+      "duration": 0.6000895500183105,
+      "success": true
+    },
+    {
+      "name": "归档低质量文献",
+      "operation": "archive",
+      "selected_count": 4,
+      "expected_count": 4,
+      "duration": 0.4001901149749756,
+      "success": true
+    }
+  ],
+  "selection_test_results": [
+    {
+      "name": "单项选择",
+      "selected_count": 1,
+      "expected_count": 1,
+      "success": true
+    },
+    {
+      "name": "范围选择",
+      "selected_count": 5,
+      "expected_count": 5,
+      "success": true
+    },
+    {
+      "name": "全选操作",
+      "selected_count": 20,
+      "expected_count": 20,
+      "success": true
+    },
+    {
+      "name": "反选操作",
+      "selected_count": 18,
+      "expected_count": 18,
+      "success": true
+    }
+  ],
+  "test_summary": {
+    "total_literature": 20,
+    "operation_tests": 4,
+    "selection_tests": 4,
+    "operation_success_rate": 100.0,
+    "selection_success_rate": 100.0
+  },
+  "generated_at": "2025-09-02T13:20:42.455553"
+}

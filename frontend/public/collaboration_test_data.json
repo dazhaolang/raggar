@@ -1,0 +1,268 @@
+{
+  "teams": [
+    {
+      "id": 1,
+      "name": "AI材料研究团队",
+      "description": "专注于AI在材料科学中的应用研究",
+      "is_public": false,
+      "member_count": 5,
+      "created_at": "2025-09-02T13:33:23.386960",
+      "user_role": "owner"
+    },
+    {
+      "id": 2,
+      "name": "纳米技术协作组",
+      "description": "纳米技术跨学科研究合作",
+      "is_public": true,
+      "member_count": 12,
+      "created_at": "2025-08-03T13:33:23.386979",
+      "user_role": "admin"
+    }
+  ],
+  "members": [
+    {
+      "user_id": 1,
+      "username": "zhang_wei",
+      "full_name": "张伟",
+      "email": "zhang.wei@university.edu",
+      "role": "owner",
+      "permissions": {
+        "can_manage_members": true,
+        "can_manage_projects": true,
+        "can_delete_team": true
+      },
+      "joined_at": "2025-09-02T13:33:23.386997"
+    },
+    {
+      "user_id": 2,
+      "username": "li_ming",
+      "full_name": "李明",
+      "email": "li.ming@research.org",
+      "role": "admin",
+      "permissions": {
+        "can_manage_members": true,
+        "can_manage_projects": true,
+        "can_delete_team": false
+      },
+      "joined_at": "2025-08-18T13:33:23.386998"
+    },
+    {
+      "user_id": 3,
+      "username": "wang_xiaoli",
+      "full_name": "王小丽",
+      "email": "wang.xiaoli@institute.cn",
+      "role": "editor",
+      "permissions": {
+        "can_edit_literature": true,
+        "can_add_comments": true,
+        "can_export_data": true
+      },
+      "joined_at": "2025-08-23T13:33:23.387001"
+    }
+  ],
+  "invitations": [
+    {
+      "id": 1,
+      "inviter_name": "张伟",
+      "inviter_email": "zhang.wei@university.edu",
+      "invitee_email": "new.researcher@institute.cn",
+      "project_name": "氮化硼纳米材料研究",
+      "team_name": null,
+      "role": "editor",
+      "message": "欢迎加入我们的研究团队！",
+      "status": "pending",
+      "created_at": "2025-09-02T13:33:23.387026",
+      "expires_at": "2025-09-09T13:33:23.387027"
+    },
+    {
+      "id": 2,
+      "inviter_name": "李明",
+      "inviter_email": "li.ming@research.org",
+      "invitee_email": "expert@academy.edu",
+      "project_name": null,
+      "team_name": "AI材料研究团队",
+      "role": "admin",
+      "message": "希望您能加入我们的研究团队",
+      "status": "pending",
+      "created_at": "2025-09-02T01:33:23.387031",
+      "expires_at": "2025-09-09T01:33:23.387034"
+    }
+  ],
+  "comments": [
+    {
+      "id": 1,
+      "content": "这个项目的研究方向很有前景，建议增加更多关于热导率的文献。",
+      "comment_type": "suggestion",
+      "author": {
+        "username": "zhang_wei",
+        "full_name": "张伟"
+      },
+      "parent_comment_id": null,
+      "is_resolved": false,
+      "is_pinned": true,
+      "created_at": "2025-09-02T13:33:23.387059"
+    },
+    {
+      "id": 2,
+      "content": "PDF解析的准确率如何？是否考虑过使用其他解析工具？",
+      "comment_type": "question",
+      "author": {
+        "username": "li_ming",
+        "full_name": "李明"
+      },
+      "parent_comment_id": null,
+      "is_resolved": false,
+      "is_pinned": false,
+      "created_at": "2025-09-02T11:33:23.387059"
+    },
+    {
+      "id": 3,
+      "content": "经验书生成的质量很高，对我的研究很有帮助。",
+      "comment_type": "general",
+      "author": {
+        "username": "wang_xiaoli",
+        "full_name": "王小丽"
+      },
+      "parent_comment_id": null,
+      "is_resolved": false,
+      "is_pinned": false,
+      "created_at": "2025-09-02T09:33:23.387059"
+    },
+    {
+      "id": 4,
+      "content": "感谢建议！我会添加更多热导率相关的文献。",
+      "comment_type": "general",
+      "author": {
+        "username": "project_owner",
+        "full_name": "项目负责人"
+      },
+      "parent_comment_id": 1,
+      "is_resolved": true,
+      "is_pinned": false,
+      "created_at": "2025-09-02T12:33:23.387059"
+    }
+  ],
+  "activities": [
+    {
+      "id": 1,
+      "user": {
+        "username": "zhang_wei",
+        "full_name": "张伟"
+      },
+      "action": "created",
+      "target_type": "project",
+      "target_id": 1,
+      "description": "创建了项目",
+      "metadata": {
+        "ip_address": "192.168.1.100",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      },
+      "created_at": "2025-09-02T13:33:23.387104"
+    },
+    {
+      "id": 2,
+      "user": {
+        "username": "li_ming",
+        "full_name": "李明"
+      },
+      "action": "invited",
+      "target_type": "invitation",
+      "target_id": 2,
+      "description": "邀请了新成员加入",
+      "metadata": {
+        "ip_address": "192.168.1.100",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      },
+      "created_at": "2025-09-02T12:33:23.387104"
+    },
+    {
+      "id": 3,
+      "user": {
+        "username": "wang_xiaoli",
+        "full_name": "王小丽"
+      },
+      "action": "commented",
+      "target_type": "comment",
+      "target_id": 3,
+      "description": "添加了项目评论",
+      "metadata": {
+        "ip_address": "192.168.1.100",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      },
+      "created_at": "2025-09-02T11:33:23.387104"
+    },
+    {
+      "id": 4,
+      "user": {
+        "username": "zhang_wei",
+        "full_name": "张伟"
+      },
+      "action": "updated",
+      "target_type": "project",
+      "target_id": 4,
+      "description": "更新了项目设置",
+      "metadata": {
+        "ip_address": "192.168.1.100",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      },
+      "created_at": "2025-09-02T10:33:23.387104"
+    },
+    {
+      "id": 5,
+      "user": {
+        "username": "li_ming",
+        "full_name": "李明"
+      },
+      "action": "uploaded",
+      "target_type": "literature",
+      "target_id": 5,
+      "description": "上传了新文献",
+      "metadata": {
+        "ip_address": "192.168.1.100",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      },
+      "created_at": "2025-09-02T09:33:23.387104"
+    },
+    {
+      "id": 6,
+      "user": {
+        "username": "wang_xiaoli",
+        "full_name": "王小丽"
+      },
+      "action": "generated",
+      "target_type": "experience_book",
+      "target_id": 6,
+      "description": "生成了经验书",
+      "metadata": {
+        "ip_address": "192.168.1.100",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      },
+      "created_at": "2025-09-02T08:33:23.387104"
+    },
+    {
+      "id": 7,
+      "user": {
+        "username": "zhang_wei",
+        "full_name": "张伟"
+      },
+      "action": "shared",
+      "target_type": "project",
+      "target_id": 7,
+      "description": "分享了项目结果",
+      "metadata": {
+        "ip_address": "192.168.1.100",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+      },
+      "created_at": "2025-09-02T07:33:23.387104"
+    }
+  ],
+  "statistics": {
+    "total_teams": 2,
+    "total_members": 3,
+    "total_invitations": 2,
+    "total_comments": 4,
+    "total_activities": 7,
+    "comment_implementation_rate": 71.42857142857143
+  },
+  "generated_at": "2025-09-02T13:33:23.387149"
+}

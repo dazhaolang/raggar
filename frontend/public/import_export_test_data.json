@@ -1,0 +1,133 @@
+{
+  "export_tests": [
+    {
+      "format": "JSON",
+      "success": true,
+      "size": 1501,
+      "content_length": 1297
+    },
+    {
+      "format": "CSV",
+      "success": true,
+      "size": 282,
+      "rows": 3
+    },
+    {
+      "format": "BibTeX",
+      "success": true,
+      "size": 382,
+      "entries": 2
+    },
+    {
+      "format": "Markdown",
+      "success": true,
+      "size": 892,
+      "sections": 3
+    }
+  ],
+  "import_tests": [
+    {
+      "format": "json",
+      "expected_count": 2,
+      "parsed_count": 2,
+      "success": true,
+      "content_size": 347
+    },
+    {
+      "format": "csv",
+      "expected_count": 2,
+      "parsed_count": 2,
+      "success": true,
+      "content_size": 222
+    },
+    {
+      "format": "ris",
+      "expected_count": 2,
+      "parsed_count": 1,
+      "success": false,
+      "content_size": 293
+    },
+    {
+      "format": "bibtex",
+      "expected_count": 2,
+      "parsed_count": 2,
+      "success": true,
+      "content_size": 326
+    }
+  ],
+  "validation_tests": [
+    {
+      "title": "Complete Paper with All Fields",
+      "expected_quality": 100,
+      "actual_quality": 95.0,
+      "success": true,
+      "is_valid": true
+    },
+    {
+      "title": "Partial Paper Missing Some Fields",
+      "expected_quality": 65,
+      "actual_quality": 55.0,
+      "success": true,
+      "is_valid": true
+    },
+    {
+      "title": "Minimal Paper",
+      "expected_quality": 40,
+      "actual_quality": 30.0,
+      "success": true,
+      "is_valid": true
+    },
+    {
+      "title": "",
+      "expected_quality": 0,
+      "actual_quality": 10.0,
+      "success": true,
+      "is_valid": false
+    }
+  ],
+  "batch_tests": [
+    {
+      "batch_size": 10,
+      "data_generation_time": 0.01,
+      "export_time": 0.02,
+      "import_time": 0.03,
+      "total_time": 0.06,
+      "performance_grade": "A",
+      "throughput": 166.66666666666669
+    },
+    {
+      "batch_size": 50,
+      "data_generation_time": 0.05,
+      "export_time": 0.1,
+      "import_time": 0.15,
+      "total_time": 0.30000000000000004,
+      "performance_grade": "A",
+      "throughput": 166.66666666666663
+    },
+    {
+      "batch_size": 100,
+      "data_generation_time": 0.1,
+      "export_time": 0.2,
+      "import_time": 0.3,
+      "total_time": 0.6000000000000001,
+      "performance_grade": "A",
+      "throughput": 166.66666666666663
+    },
+    {
+      "batch_size": 500,
+      "data_generation_time": 0.5,
+      "export_time": 1.0,
+      "import_time": 1.5,
+      "total_time": 3.0,
+      "performance_grade": "C",
+      "throughput": 166.66666666666666
+    }
+  ],
+  "test_summary": {
+    "export_success_rate": 100.0,
+    "import_success_rate": 75.0,
+    "validation_rate": 75.0,
+    "avg_batch_performance": 75.0
+  },
+  "generated_at": "2025-09-02T13:40:38.002617"
+}

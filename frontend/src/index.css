@@ -1,0 +1,367 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222.2 84% 4.9%;
+
+    --muted: 210 40% 96%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 84% 4.9%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* 自定义样式 */
+.gradient-bg {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.glass-effect {
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.research-card {
+  @apply bg-white rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-200;
+}
+
+.research-card:hover {
+  transform: translateY(-2px);
+}
+
+.progress-bar {
+  @apply w-full bg-gray-200 rounded-full h-2.5;
+}
+
+.progress-fill {
+  @apply h-2.5 rounded-full transition-all duration-500 ease-out;
+}
+
+/* 文件上传区域样式 */
+.upload-zone {
+  @apply border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors;
+}
+
+.upload-zone.active {
+  @apply border-primary bg-primary/5;
+}
+
+/* 任务进度动画 */
+.pulse-animation {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: .5;
+  }
+}
+
+/* 文献卡片样式 */
+.literature-card {
+  @apply bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-shadow;
+}
+
+.literature-card:hover {
+  @apply border-primary/30;
+}
+
+/* 经验书样式 */
+.experience-content {
+  @apply prose prose-gray max-w-none;
+}
+
+.experience-content h1 {
+  @apply text-2xl font-bold text-gray-900 mb-4;
+}
+
+.experience-content h2 {
+  @apply text-xl font-semibold text-gray-800 mb-3;
+}
+
+.experience-content h3 {
+  @apply text-lg font-medium text-gray-700 mb-2;
+}
+
+.experience-content p {
+  @apply text-gray-600 mb-3 leading-relaxed;
+}
+
+.experience-content ul {
+  @apply list-disc list-inside mb-3 text-gray-600;
+}
+
+.experience-content ol {
+  @apply list-decimal list-inside mb-3 text-gray-600;
+}
+
+/* PWA和移动端优化 */
+@supports (display: standalone) {
+  body {
+    /* PWA模式下的样式调整 */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+/* 移动端触摸优化 */
+@media (max-width: 768px) {
+  /* 基础布局 */
+  .research-card {
+    @apply mx-2;
+  }
+  
+  .container {
+    @apply px-4;
+  }
+
+  /* 触摸目标大小优化 */
+  button, 
+  .clickable {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* 输入框优化 */
+  input, 
+  textarea, 
+  select {
+    font-size: 16px; /* 防止iOS缩放 */
+  }
+
+  /* 滚动优化 */
+  .scroll-container {
+    -webkit-overflow-scrolling: touch;
+    overflow-scrolling: touch;
+  }
+
+  /* 卡片间距优化 */
+  .mobile-card {
+    @apply p-4 rounded-lg shadow-sm border;
+    margin-bottom: 12px;
+  }
+
+  /* 文本大小优化 */
+  .mobile-title {
+    @apply text-xl font-bold;
+  }
+
+  .mobile-subtitle {
+    @apply text-lg font-semibold;
+  }
+
+  .mobile-body {
+    @apply text-base leading-relaxed;
+  }
+
+  /* 按钮优化 */
+  .mobile-button {
+    @apply h-12 px-6 text-base font-medium rounded-lg;
+  }
+
+  .mobile-button-sm {
+    @apply h-10 px-4 text-sm font-medium rounded-md;
+  }
+
+  /* 导航优化 */
+  .mobile-nav {
+    @apply fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg;
+    height: 60px;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* 表格响应式 */
+  .mobile-table {
+    @apply block overflow-x-auto whitespace-nowrap;
+  }
+
+  .mobile-table th,
+  .mobile-table td {
+    @apply px-2 py-3 text-sm;
+  }
+}
+
+/* 平板优化 */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .tablet-grid {
+    @apply grid-cols-2;
+  }
+
+  .tablet-card {
+    @apply p-5;
+  }
+}
+
+/* 横屏优化 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .landscape-compact {
+    @apply py-2;
+  }
+
+  .landscape-nav {
+    height: 50px;
+  }
+}
+
+/* 高分辨率屏幕优化 */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .high-dpi-image {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+  }
+}
+
+/* 暗色模式适配 */
+@media (prefers-color-scheme: dark) {
+  .auto-dark {
+    @apply bg-gray-900 text-white;
+  }
+}
+
+/* 减少动画（用户偏好） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 高对比度模式 */
+@media (prefers-contrast: high) {
+  .high-contrast {
+    @apply border-2 border-black;
+  }
+}
+
+/* 离线状态样式 */
+.offline-mode {
+  @apply opacity-75 pointer-events-none;
+}
+
+.offline-mode::after {
+  content: "离线模式";
+  @apply absolute top-0 right-0 bg-red-500 text-white text-xs px-2 py-1 rounded-bl-md;
+}
+
+/* 加载状态样式 */
+.loading-skeleton {
+  @apply animate-pulse bg-gray-200 rounded;
+}
+
+.loading-text {
+  @apply h-4 bg-gray-200 rounded;
+}
+
+.loading-title {
+  @apply h-6 bg-gray-200 rounded;
+}
+
+/* 手势操作样式 */
+.swipe-indicator {
+  @apply absolute top-1/2 transform -translate-y-1/2 opacity-50;
+}
+
+.swipe-left {
+  @apply right-4;
+}
+
+.swipe-right {
+  @apply left-4;
+}
+
+/* 无障碍优化 */
+.focus-visible {
+  @apply outline-2 outline-primary outline-offset-2;
+}
+
+.sr-only {
+  @apply absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0;
+}
+
+/* 打印样式 */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .print-break-before {
+    page-break-before: always;
+  }
+
+  .print-break-after {
+    page-break-after: always;
+  }
+}
