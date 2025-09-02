@@ -10,7 +10,15 @@ import os
 
 from app.core.config import settings
 from app.core.database import engine, Base
-from app.api import auth, literature, analysis, user, project
+from app.api import (
+    auth, 
+    literature, 
+    analysis, 
+    user, 
+    project,
+    research_direction,
+    experiment_design
+)
 
 # 创建数据库表
 Base.metadata.create_all(bind=engine)
@@ -43,6 +51,8 @@ app.include_router(user.router, prefix="/api/user", tags=["用户"])
 app.include_router(project.router, prefix="/api/project", tags=["项目"])
 app.include_router(literature.router, prefix="/api/literature", tags=["文献"])
 app.include_router(analysis.router, prefix="/api/analysis", tags=["分析"])
+app.include_router(research_direction.router, prefix="/api", tags=["研究方向"])
+app.include_router(experiment_design.router, prefix="/api", tags=["实验设计"])
 
 @app.get("/")
 async def root():
