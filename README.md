@@ -3,14 +3,14 @@
 # 🚀 科研文献智能分析平台
 ### *Research Literature Intelligence Platform*
 
-[![GitHub stars](https://img.shields.io/github/stars/yourusername/research-literature-platform?style=for-the-badge&logo=github&color=yellow)](https://github.com/yourusername/research-literature-platform)
+[![GitHub stars](https://img.shields.io/github/stars/dazhaolang/raggar?style=for-the-badge&logo=github&color=yellow)](https://github.com/dazhaolang/raggar)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![AI Powered](https://img.shields.io/badge/AI-Powered-00D4AA?style=for-the-badge&logo=openai&logoColor=white)](https://openai.com/)
 
 *🎯 让科研文献分析变得简单而智能*
 
-[🌟 立即体验](http://localhost:3000) • [📖 文档](./docs) • [🐛 问题反馈](https://github.com/yourusername/research-literature-platform/issues) • [💬 讨论](https://github.com/yourusername/research-literature-platform/discussions)
+[🌟 立即体验](#-快速开始) • [📖 文档](./docs) • [🐛 问题反馈](https://github.com/dazhaolang/raggar/issues) • [💬 讨论](https://github.com/dazhaolang/raggar/discussions)
 
 </div>
 
@@ -120,8 +120,8 @@ graph TB
 
 ```bash
 # 1️⃣ 克隆项目
-git clone https://github.com/yourusername/research-literature-platform.git
-cd research-literature-platform
+git clone https://github.com/dazhaolang/raggar.git
+cd raggar
 
 # 2️⃣ 配置环境变量
 cp .env.example .env
@@ -232,9 +232,9 @@ AI初筛准确率
 
 我们欢迎所有形式的贡献！无论是：
 
-- 🐛 **报告Bug**: [提交Issue](https://github.com/yourusername/research-literature-platform/issues)
-- 💡 **功能建议**: [功能请求](https://github.com/yourusername/research-literature-platform/discussions)
-- 📝 **代码贡献**: [Pull Request](https://github.com/yourusername/research-literature-platform/pulls)
+- 🐛 **报告Bug**: [提交Issue](https://github.com/dazhaolang/raggar/issues)
+- 💡 **功能建议**: [功能请求](https://github.com/dazhaolang/raggar/discussions)
+- 📝 **代码贡献**: [Pull Request](https://github.com/dazhaolang/raggar/pulls)
 - 📖 **文档改进**: 帮助完善文档
 
 ### 开发环境设置
@@ -257,10 +257,10 @@ uvicorn main:app --reload
 
 **让我们一起推动科研智能化的未来！**
 
-[![Email](https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:your-email@example.com)
-[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/yourusername)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/yourprofile)
-[![Twitter](https://img.shields.io/badge/Twitter-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white)](https://twitter.com/yourusername)
+[![Email](https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:contact@raggar.com)
+[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/dazhaolang/raggar)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/company/raggar)
+[![Twitter](https://img.shields.io/badge/Twitter-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white)](https://twitter.com/raggar_ai)
 
 </div>
 
