@@ -26,6 +26,69 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/workflow", tags=["Literature Workflow"])
 
 
+# 辅助函数
+def map_user_expertise_to_level(user_expertise: str) -> UserExpertiseLevel:
+    """将用户专业水平字符串映射到UserExpertiseLevel枚举"""
+    expertise_mapping = {
+        "beginner": UserExpertiseLevel.UNDERGRADUATE,
+        "intermediate": UserExpertiseLevel.GRADUATE,
+        "advanced": UserExpertiseLevel.SENIOR_RESEARCHER,
+        "expert": UserExpertiseLevel.PROFESSOR,
+        "undergraduate": UserExpertiseLevel.UNDERGRADUATE,
+        "graduate": UserExpertiseLevel.GRADUATE,
+        "postdoc": UserExpertiseLevel.POSTDOC,
+        "junior_researcher": UserExpertiseLevel.JUNIOR_RESEARCHER,
+        "senior_researcher": UserExpertiseLevel.SENIOR_RESEARCHER,
+        "professor": UserExpertiseLevel.PROFESSOR
+    }
+    
+    try:
+        return expertise_mapping.get(user_expertise.lower(), UserExpertiseLevel.GRADUATE)
+    except (AttributeError, KeyError):
+        logger.warning(f"Invalid user_expertise value: {user_expertise}, using default: GRADUATE")
+        return UserExpertiseLevel.GRADUATE
+
+
+def map_research_domain(research_domain: str) -> ResearchDomain:
+    """将研究领域字符串映射到ResearchDomain枚举"""
+    domain_mapping = {
+        "materials_science": ResearchDomain.MATERIALS_SCIENCE,
+        "chemistry": ResearchDomain.CHEMISTRY,
+        "physics": ResearchDomain.PHYSICS,
+        "engineering": ResearchDomain.ENGINEERING,
+        "biology": ResearchDomain.BIOLOGY,
+        "interdisciplinary": ResearchDomain.INTERDISCIPLINARY
+    }
+    
+    try:
+        return domain_mapping.get(research_domain.lower(), ResearchDomain.MATERIALS_SCIENCE)
+    except (AttributeError, KeyError):
+        logger.warning(f"Invalid research_domain value: {research_domain}, using default: MATERIALS_SCIENCE")
+        return ResearchDomain.MATERIALS_SCIENCE
+
+
+def map_user_expertise_to_user_level(user_expertise: str) -> UserLevel:
+    """将用户专业水平字符串映射到UserLevel枚举"""
+    user_level_mapping = {
+        "beginner": UserLevel.BEGINNER,
+        "intermediate": UserLevel.INTERMEDIATE,
+        "advanced": UserLevel.ADVANCED,
+        "expert": UserLevel.EXPERT,
+        "undergraduate": UserLevel.BEGINNER,
+        "graduate": UserLevel.INTERMEDIATE,
+        "postdoc": UserLevel.ADVANCED,
+        "junior_researcher": UserLevel.INTERMEDIATE,
+        "senior_researcher": UserLevel.ADVANCED,
+        "professor": UserLevel.EXPERT
+    }
+    
+    try:
+        return user_level_mapping.get(user_expertise.lower(), UserLevel.INTERMEDIATE)
+    except (AttributeError, KeyError):
+        logger.warning(f"Invalid user_expertise value for UserLevel: {user_expertise}, using default: INTERMEDIATE")
+        return UserLevel.INTERMEDIATE
+
+
 # 请求和响应模型
 class StartWorkflowRequest(BaseModel):
     user_id: str
@@ -131,10 +194,14 @@ async def start_workflow(request: StartWorkflowRequest, background_tasks: Backgr
         session_id = workflow_manager.create_session(request.user_id, request.dict())
         
         # 初始化用户偏好
+        # 安全转换枚举值
+        expertise_level = map_user_expertise_to_level(request.user_expertise)
+        primary_domain = map_research_domain(request.research_domain)
+        
         user_preferences = UserPreference(
             user_id=request.user_id,
-            expertise_level=UserExpertiseLevel(request.user_expertise),
-            primary_domain=ResearchDomain(request.research_domain)
+            expertise_level=expertise_level,
+            primary_domain=primary_domain
         )
         
         # 初始化个性化档案
@@ -165,13 +232,16 @@ async def start_workflow(request: StartWorkflowRequest, background_tasks: Backgr
         prediction = await predictive_analytics.comprehensive_prediction(task_params, session_id)
         
         # 启动AI助手交互
+        # 安全转换UserLevel枚举值
+        user_level = map_user_expertise_to_user_level(request.user_expertise)
+        
         ai_request = InteractionRequest(
             user_id=request.user_id,
             session_id=session_id,
             stage=TaskStage.RESEARCH_DIRECTION,
             message=f"我想研究{request.research_topic}",
             context={"domain": request.research_domain},
-            user_level=UserLevel(request.user_expertise)
+            user_level=user_level
         )
         
         ai_response = await ai_assistant.handle_interaction(ai_request)
