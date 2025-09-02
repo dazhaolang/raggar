@@ -385,11 +385,22 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             "timestamp": start_time
         }
         
+        # 缓存请求体以避免消耗流
         if self.log_body and request.method in ["POST", "PUT", "PATCH"]:
             try:
-                body = await request.body()
-                if body:
-                    request_info["body_size"] = len(body)
+                # 检查是否已经缓存了请求体
+                if not hasattr(request.state, "cached_body"):
+                    body = await request.body()
+                    request.state.cached_body = body
+                    
+                    # 重写 body() 方法以返回缓存的内容
+                    original_body = request.body
+                    async def cached_body():
+                        return request.state.cached_body
+                    request.body = cached_body
+                
+                if request.state.cached_body:
+                    request_info["body_size"] = len(request.state.cached_body)
             except Exception:
                 pass
         
