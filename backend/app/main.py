@@ -17,8 +17,10 @@ from app.api import (
     user, 
     project,
     research_direction,
-    experiment_design
+    experiment_design,
+    literature_workflow
 )
+from app.services.multi_model_coordinator import multi_model_coordinator, DEFAULT_MODEL_CONFIGS
 
 # 创建数据库表
 Base.metadata.create_all(bind=engine)
@@ -53,6 +55,7 @@ app.include_router(literature.router, prefix="/api/literature", tags=["文献"])
 app.include_router(analysis.router, prefix="/api/analysis", tags=["分析"])
 app.include_router(research_direction.router, prefix="/api", tags=["研究方向"])
 app.include_router(experiment_design.router, prefix="/api", tags=["实验设计"])
+app.include_router(literature_workflow.router, tags=["文献工作流"])
 
 @app.get("/")
 async def root():
@@ -60,7 +63,47 @@ async def root():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "healthy", "version": "1.0.0"}
+    try:
+        # Get system health status
+        system_status = multi_model_coordinator.get_system_status()
+        health_status = await multi_model_coordinator.health_check()
+        
+        return {
+            "status": "healthy" if health_status["overall_health"] == "healthy" else "degraded",
+            "version": "1.0.0",
+            "system_status": system_status,
+            "health_details": health_status
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "version": "1.0.0",
+            "error": str(e)
+        }
+
+@app.get("/api/system/status")
+async def get_system_status():
+    """获取系统状态详情"""
+    return multi_model_coordinator.get_system_status()
+
+@app.on_event("startup")
+async def startup_event():
+    """应用启动时初始化多模型协调器"""
+    try:
+        multi_model_coordinator.initialize_models(DEFAULT_MODEL_CONFIGS)
+        await multi_model_coordinator.start_workers(num_workers=3)
+        print("多模型协调器初始化完成")
+    except Exception as e:
+        print(f"多模型协调器初始化失败: {e}")
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """应用关闭时清理资源"""
+    try:
+        await multi_model_coordinator.stop_workers()
+        print("多模型协调器已关闭")
+    except Exception as e:
+        print(f"关闭多模型协调器时出错: {e}")
 
 if __name__ == "__main__":
     uvicorn.run(
