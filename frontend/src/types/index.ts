@@ -2,39 +2,80 @@
  * TypeScript类型定义
  */
 
-// 用户相关类型
+// 用户相关类型 - 与后端模型完全对齐
+export type MembershipType = 'free' | 'premium' | 'enterprise'
+
 export interface User {
   id: number
   email: string
   username: string
+  hashed_password?: string  // 前端通常不需要，但保持类型完整性
   full_name?: string
   institution?: string
   research_field?: string
-  membership_type: 'free' | 'premium' | 'enterprise'
   is_active: boolean
   is_verified: boolean
   created_at: string
+  updated_at?: string
   last_login?: string
+  // 关联数据
+  membership?: UserMembership
+  projects?: Project[]
 }
 
 export interface UserMembership {
-  type: 'free' | 'premium' | 'enterprise'
+  id: number
+  user_id: number
+  membership_type: MembershipType
   monthly_literature_used: number
   monthly_queries_used: number
   total_projects: number
+  subscription_start?: string
   subscription_end?: string
+  auto_renewal: boolean
+  created_at: string
+  updated_at?: string
 }
 
-// 项目相关类型
+// 项目相关类型 - 与后端模型完全对齐
 export interface Project {
   id: number
   name: string
   description?: string
+  
+  // 研究方向和关键词
   research_direction?: string
   keywords: string[]
-  status: string
-  literature_count: number
+  research_categories?: string[]
+  
+  // 项目状态
+  status: 'active' | 'completed' | 'archived'
+  
+  // 文献采集配置
+  literature_sources?: string[]
+  max_literature_count: number
+  
+  // 轻结构化配置
+  structure_template?: any
+  extraction_prompts?: any
+  
+  // 用户关联
+  owner_id: number
+  
+  // 时间戳
   created_at: string
+  updated_at?: string
+  
+  // 关联数据
+  owner?: User
+  literature?: Literature[]
+  tasks?: Task[]
+  experience_books?: ExperienceBook[]
+  main_experiences?: MainExperience[]
+  
+  // 前端扩展字段
+  literature_count?: number  // 计算字段
+  progress_percentage?: number  // 项目进度
 }
 
 export interface ProjectCreate {
@@ -44,85 +85,198 @@ export interface ProjectCreate {
   keywords: string[]
 }
 
-// 文献相关类型
+// 文献相关类型 - 与后端模型完全对齐
 export interface Literature {
   id: number
+  // 基础信息
   title: string
   authors: string[]
   abstract?: string
+  keywords?: string[]
+  
+  // 发表信息
   journal?: string
   publication_year?: number
+  volume?: string
+  issue?: string
+  pages?: string
+  doi?: string
+  
+  // 来源信息
+  source_platform?: string
+  source_url?: string
+  pdf_url?: string
+  
+  // 文献质量评估
   citation_count: number
-  quality_score: number
-  relevance_score?: number
-  is_processed: boolean
+  impact_factor?: number
+  quality_score?: number
+  
+  // 处理状态
+  is_downloaded: boolean
+  is_parsed: boolean
+  parsing_status: 'pending' | 'processing' | 'completed' | 'failed'
+  
+  // 文件信息
+  file_path?: string
+  file_size?: number
+  file_hash?: string
+  
+  // 时间戳
+  created_at: string
+  updated_at?: string
+  
+  // 关联数据
+  segments?: LiteratureSegment[]
+  projects?: Project[]
+  
+  // 前端扩展字段
+  relevance_score?: number  // 用于搜索结果排序
+  is_selected?: boolean     // 用于批量操作
 }
 
 export interface LiteratureSegment {
   id: number
+  literature_id: number
+  // 分段信息
   segment_type: string
   section_title?: string
   content: string
+  original_text?: string
+  // 位置信息
   page_number?: number
-  extraction_confidence: number
+  paragraph_index?: number
+  // 结构化元数据
   structured_data?: any
+  extraction_confidence: number
+  // 时间戳
+  created_at: string
+  // 关联数据
+  literature?: Literature
 }
 
-// 任务相关类型
+// 任务相关类型 - 与后端模型完全对齐
+export type TaskType = 
+  | 'literature_collection'
+  | 'literature_screening' 
+  | 'structure_extraction'
+  | 'experience_generation'
+  | 'main_experience_update'
+  | 'question_analysis'
+
+export type TaskStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
+
 export interface Task {
   id: number
+  project_id: number
+  // 任务基础信息
+  task_type: TaskType
   title: string
-  task_type: string
-  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
+  description?: string
+  // 任务配置
+  config?: Record<string, any>
+  input_data?: Record<string, any>
+  // 执行状态
+  status: TaskStatus
   progress_percentage: number
-  current_step: string
-  created_at: string
-  estimated_duration?: number
+  current_step?: string
+  // 执行结果
   result?: any
   error_message?: string
+  // 时间统计
+  estimated_duration?: number
+  actual_duration?: number
+  started_at?: string
+  completed_at?: string
+  created_at: string
+  updated_at?: string
+  // 关联数据
+  project?: Project
+  progress_logs?: TaskProgress[]
 }
 
 export interface TaskProgress {
   id: number
+  task_id: number
+  // 进度信息
   step_name: string
   step_description?: string
   progress_percentage: number
+  // 步骤结果
   step_result?: any
+  step_metrics?: Record<string, any>
+  // 时间信息
   started_at: string
   completed_at?: string
+  // 关联数据
+  task?: Task
 }
 
-// 经验书相关类型
+// 经验书相关类型 - 与后端模型完全对齐
+export type ExperienceBookStatus = 'generating' | 'completed' | 'archived'
+
 export interface ExperienceBook {
   id: number
+  project_id: number
+  // 基础信息
   title: string
   research_question: string
+  // 迭代信息
   iteration_round: number
+  total_literature_count: number
+  current_batch_count: number
+  // 内容
   content: string
   summary?: string
-  key_insights?: any
+  key_insights?: Record<string, any>
+  // 质量评估
+  content_richness_score?: number
+  novelty_score?: number
   information_gain: number
+  // 状态
   is_final: boolean
-  status: string
+  status: ExperienceBookStatus
+  // 时间戳
   created_at: string
+  updated_at?: string
+  // 关联数据
+  project?: Project
 }
 
 export interface MainExperience {
   id: number
+  project_id: number
+  // 基础信息
   title: string
-  research_domain: string
+  research_domain?: string
+  coverage_scope?: string[]
+  // 内容
   content: string
-  coverage_scope: string[]
+  structured_knowledge?: Record<string, any>
+  methodology_summary?: Record<string, any>
+  // 统计信息
   source_literature_count: number
+  last_update_round: number
   usage_count: number
-  quality_scores: {
+  // 质量指标
+  completeness_score?: number
+  accuracy_score?: number
+  usefulness_score?: number
+  // 版本控制
+  version: string
+  is_current: boolean
+  // 时间戳
+  created_at: string
+  updated_at?: string
+  // 关联数据
+  project?: Project
+  
+  // 前端计算字段
+  quality_scores?: {
     completeness: number
     accuracy: number
     usefulness: number
   }
-  version: string
-  created_at: string
-  updated_at: string
 }
 
 // 分析相关类型

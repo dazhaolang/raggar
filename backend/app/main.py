@@ -18,9 +18,13 @@ from app.api import (
     project,
     research_direction,
     experiment_design,
-    literature_workflow
+    literature_workflow,
+    batch_operations,
+    monitoring
 )
 from app.services.multi_model_coordinator import multi_model_coordinator, DEFAULT_MODEL_CONFIGS
+from app.middleware.performance_monitor import PerformanceMonitorMiddleware
+from app.core.exceptions import setup_exception_handlers
 
 # 创建数据库表
 Base.metadata.create_all(bind=engine)
@@ -43,6 +47,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# 性能监控中间件
+app.add_middleware(PerformanceMonitorMiddleware)
+
+# 设置统一异常处理
+setup_exception_handlers(app)
+
 # 静态文件服务
 os.makedirs("uploads", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
@@ -56,6 +66,8 @@ app.include_router(analysis.router, prefix="/api/analysis", tags=["分析"])
 app.include_router(research_direction.router, prefix="/api", tags=["研究方向"])
 app.include_router(experiment_design.router, prefix="/api", tags=["实验设计"])
 app.include_router(literature_workflow.router, tags=["文献工作流"])
+app.include_router(batch_operations.router, prefix="/api", tags=["批量操作"])
+app.include_router(monitoring.router, prefix="/api", tags=["监控"])
 
 @app.get("/")
 async def root():

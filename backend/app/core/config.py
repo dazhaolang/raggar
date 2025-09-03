@@ -17,7 +17,10 @@ class Settings(BaseSettings):
     redis_url: str = "redis://redis:6379"
     
     # JWT配置
-    jwt_secret_key: str = "your-super-secret-jwt-key-here"
+    jwt_secret_key: str = Field(
+        default="CHANGE-THIS-IN-PRODUCTION", 
+        description="JWT密钥，生产环境必须修改"
+    )
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     

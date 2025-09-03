@@ -1,5 +1,6 @@
 """
 AI服务 - 处理文献分析和经验生成
+增强版本包含重试机制和错误处理
 """
 
 import asyncio
@@ -8,8 +9,10 @@ import openai
 from openai import AsyncOpenAI
 import json
 from loguru import logger
+import aiohttp
 
 from app.core.config import settings
+from app.utils.retry_handler import with_retry, RetryStrategy
 
 class AIService:
     """AI服务类"""
@@ -17,6 +20,7 @@ class AIService:
     def __init__(self):
         self.client = AsyncOpenAI(api_key=settings.openai_api_key)
         
+    @with_retry("openai_api", max_attempts=3, base_delay=2.0, strategy=RetryStrategy.EXPONENTIAL_BACKOFF)
     async def screen_literature_relevance(
         self, 
         literature_data: Dict, 

@@ -20,15 +20,16 @@ import {
   BookOpen,
   ArrowRight
 } from 'lucide-react';
-import { Button } from '../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
-import { Input } from '../components/ui/input';
-import { Textarea } from '../components/ui/textarea';
-import { Badge } from '../components/ui/badge';
-import { Progress } from '../components/ui/progress';
-import { Separator } from '../components/ui/separator';
-import { useToast } from '../hooks/useToast';
-import { researchDirectionService } from '../services/researchDirectionService';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/components/ui/use-toast';
+import { researchDirectionService } from '@/services/researchDirectionService';
+import { ErrorHandler } from '@/utils/errorHandling';
 
 interface ConversationMessage {
   role: 'user' | 'assistant';

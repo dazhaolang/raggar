@@ -19,28 +19,32 @@ from app.core.config import settings
 from app.models.literature import Literature
 from app.models.user import User, MembershipType
 from app.services.ai_service import AIService
-from app.utils.rate_limiter import RateLimiter
+from app.utils.rate_limiter import RateLimiter, global_rate_limiter
+from app.schemas.user_schemas import MembershipLimits
 
 class EnhancedLiteratureCollector:
     """增强版文献采集器 - 商业化版本"""
     
-    def __init__(self):
-        # 不同来源的限流器
-        self.semantic_scholar_limiter = RateLimiter(requests_per_minute=100)
-        self.google_scholar_limiter = RateLimiter(requests_per_minute=60)
-        self.pubmed_limiter = RateLimiter(requests_per_minute=120)
-        self.arxiv_limiter = RateLimiter(requests_per_minute=180)
-        self.crossref_limiter = RateLimiter(requests_per_minute=50)
+    def __init__(self, ai_service: Optional[AIService] = None):
+        # 使用全局限流器管理不同来源
+        self.rate_limiter = global_rate_limiter
         
-        # AI服务用于智能初筛
-        self.ai_service = AIService()
+        # 依赖注入AI服务（便于测试和解耦）
+        self.ai_service = ai_service or AIService()
         
-        # 会员限制配置
-        self.membership_limits = {
-            MembershipType.FREE: {"max_literature": 500, "sources": ["semantic_scholar", "pubmed"]},
-            MembershipType.PREMIUM: {"max_literature": 2000, "sources": ["semantic_scholar", "google_scholar", "pubmed", "arxiv"]},
-            MembershipType.ENTERPRISE: {"max_literature": 10000, "sources": ["semantic_scholar", "google_scholar", "pubmed", "arxiv", "crossref"]}
-        }
+        # 使用统一的会员限制配置
+        self._membership_limits_cache = {}
+    
+    def _get_membership_limits(self, membership_type: MembershipType) -> Dict[str, Any]:
+        """获取会员限制配置"""
+        if membership_type not in self._membership_limits_cache:
+            limits = MembershipLimits.get_limits(membership_type)
+            self._membership_limits_cache[membership_type] = {
+                "max_literature": limits.max_literature,
+                "sources": limits.available_sources
+            }
+        
+        return self._membership_limits_cache[membership_type]
         
     async def collect_literature_with_screening(
         self, 
@@ -67,7 +71,7 @@ class EnhancedLiteratureCollector:
         """
         # 获取用户会员限制
         membership_type = user.membership.membership_type if user.membership else MembershipType.FREE
-        limits = self.membership_limits[membership_type]
+        limits = self._get_membership_limits(membership_type)
         
         # 应用会员限制
         effective_max_count = min(max_count or limits["max_literature"], limits["max_literature"])
