@@ -1,0 +1,587 @@
+# 微服务架构部署配置
+# 将单体应用拆分为多个微服务，提高可扩展性和维护性
+
+version: '3.8'
+
+services:
+  # ============================================
+  # 网关和负载均衡
+  # ============================================
+  
+  # API网关
+  api-gateway:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/gateway.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - auth-service
+      - literature-service
+      - analysis-service
+      - user-service
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  # ============================================
+  # 核心微服务
+  # ============================================
+  
+  # 认证服务
+  auth-service:
+    build: 
+      context: ./microservices/auth-service
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-auth:5432/auth_db
+      - REDIS_URL=redis://redis-auth:6379
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - SERVICE_NAME=auth-service
+    ports:
+      - "8001:8000"
+    depends_on:
+      - postgres-auth
+      - redis-auth
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 用户服务
+  user-service:
+    build: 
+      context: ./microservices/user-service
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-user:5432/user_db
+      - REDIS_URL=redis://redis-user:6379
+      - AUTH_SERVICE_URL=http://auth-service:8000
+      - SERVICE_NAME=user-service
+    ports:
+      - "8002:8000"
+    depends_on:
+      - postgres-user
+      - redis-user
+      - auth-service
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  # 文献服务
+  literature-service:
+    build: 
+      context: ./microservices/literature-service
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-literature:5432/literature_db
+      - REDIS_URL=redis://redis-literature:6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - SEMANTIC_SCHOLAR_API_KEY=${SEMANTIC_SCHOLAR_API_KEY}
+      - AUTH_SERVICE_URL=http://auth-service:8000
+      - SERVICE_NAME=literature-service
+    ports:
+      - "8003:8000"
+    depends_on:
+      - postgres-literature
+      - redis-literature
+      - auth-service
+    volumes:
+      - literature_files:/app/uploads
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      replicas: 4  # 文献处理是核心服务，多实例
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+
+  # 分析服务
+  analysis-service:
+    build: 
+      context: ./microservices/analysis-service
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-analysis:5432/analysis_db
+      - REDIS_URL=redis://redis-analysis:6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - LITERATURE_SERVICE_URL=http://literature-service:8000
+      - AUTH_SERVICE_URL=http://auth-service:8000
+      - SERVICE_NAME=analysis-service
+    ports:
+      - "8004:8000"
+    depends_on:
+      - postgres-analysis
+      - redis-analysis
+      - literature-service
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 3G  # AI处理需要更多内存
+
+  # 通知服务
+  notification-service:
+    build: 
+      context: ./microservices/notification-service
+      dockerfile: Dockerfile
+    environment:
+      - REDIS_URL=redis://redis-notification:6379
+      - EMAIL_SERVICE_URL=${EMAIL_SERVICE_URL}
+      - SMS_SERVICE_URL=${SMS_SERVICE_URL}
+      - SERVICE_NAME=notification-service
+    ports:
+      - "8005:8000"
+    depends_on:
+      - redis-notification
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  # 文件处理服务
+  file-processing-service:
+    build: 
+      context: ./microservices/file-processing-service
+      dockerfile: Dockerfile
+    environment:
+      - REDIS_URL=redis://redis-files:6379
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - SERVICE_NAME=file-processing-service
+    ports:
+      - "8006:8000"
+    depends_on:
+      - redis-files
+      - minio
+    volumes:
+      - file_processing:/app/processing
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 2G
+
+  # ============================================
+  # 数据存储服务
+  # ============================================
+  
+  # 认证数据库
+  postgres-auth:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_auth_data:/var/lib/postgresql/data
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # 用户数据库
+  postgres-user:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_user_data:/var/lib/postgresql/data
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # 文献数据库（包含向量扩展）
+  postgres-literature:
+    image: pgvector/pgvector:pg15
+    environment:
+      POSTGRES_DB: literature_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_literature_data:/var/lib/postgresql/data
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G  # 向量计算需要更多内存
+
+  # 分析数据库
+  postgres-analysis:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: analysis_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_analysis_data:/var/lib/postgresql/data
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # ============================================
+  # 缓存服务
+  # ============================================
+  
+  # 认证Redis
+  redis-auth:
+    image: redis:7-alpine
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # 用户Redis
+  redis-user:
+    image: redis:7-alpine
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # 文献Redis
+  redis-literature:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # 分析Redis
+  redis-analysis:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 1gb --maxmemory-policy allkeys-lru
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # 通知Redis
+  redis-notification:
+    image: redis:7-alpine
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # 文件Redis
+  redis-files:
+    image: redis:7-alpine
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # ============================================
+  # 对象存储
+  # ============================================
+  
+  # MinIO对象存储
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin123}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # ============================================
+  # 消息队列
+  # ============================================
+  
+  # RabbitMQ消息队列
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # ============================================
+  # 监控和日志
+  # ============================================
+  
+  # Prometheus监控
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # Grafana可视化
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # ELK日志收集
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.8.0
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.8.0
+    volumes:
+      - ./monitoring/logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./monitoring/logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+    depends_on:
+      - elasticsearch
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.8.0
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # ============================================
+  # 前端服务
+  # ============================================
+  
+  # 主前端应用
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_GATEWAY_URL=http://localhost/api
+      - REACT_APP_WEBSOCKET_URL=ws://localhost/ws
+    depends_on:
+      - api-gateway
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # 管理后台
+  admin-dashboard:
+    build: ./admin-dashboard
+    ports:
+      - "3002:3000"
+    environment:
+      - REACT_APP_API_GATEWAY_URL=http://localhost/admin-api
+    depends_on:
+      - api-gateway
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # ============================================
+  # 后台任务处理
+  # ============================================
+  
+  # 文献采集工作器
+  literature-collector-worker:
+    build: ./microservices/literature-service
+    command: celery -A app.celery worker --loglevel=info --queues=literature_collection --concurrency=4
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-literature:5432/literature_db
+      - REDIS_URL=redis://redis-literature:6379
+      - RABBITMQ_URL=amqp://admin:admin123@rabbitmq:5672/
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - SEMANTIC_SCHOLAR_API_KEY=${SEMANTIC_SCHOLAR_API_KEY}
+    depends_on:
+      - postgres-literature
+      - redis-literature
+      - rabbitmq
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      replicas: 3
+
+  # AI分析工作器
+  ai-analysis-worker:
+    build: ./microservices/analysis-service
+    command: celery -A app.celery worker --loglevel=info --queues=ai_analysis --concurrency=2
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres-analysis:5432/analysis_db
+      - REDIS_URL=redis://redis-analysis:6379
+      - RABBITMQ_URL=amqp://admin:admin123@rabbitmq:5672/
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GPU_ENABLED=false
+    depends_on:
+      - postgres-analysis
+      - redis-analysis
+      - rabbitmq
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+
+  # 文件处理工作器
+  file-processing-worker:
+    build: ./microservices/file-processing-service
+    command: celery -A app.celery worker --loglevel=info --queues=file_processing --concurrency=2
+    environment:
+      - REDIS_URL=redis://redis-files:6379
+      - RABBITMQ_URL=amqp://admin:admin123@rabbitmq:5672/
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+    depends_on:
+      - redis-files
+      - rabbitmq
+      - minio
+    volumes:
+      - file_processing:/app/processing
+    networks:
+      - microservices-network
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+
+  # ============================================
+  # 服务发现和配置
+  # ============================================
+  
+  # Consul服务发现
+  consul:
+    image: consul:latest
+    command: agent -server -ui -node=server-1 -bootstrap-expect=1 -client=0.0.0.0
+    ports:
+      - "8500:8500"
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # 配置中心
+  config-server:
+    image: springcloud/configserver:latest
+    ports:
+      - "8888:8888"
+    environment:
+      - SPRING_CLOUD_CONFIG_SERVER_GIT_URI=https://github.com/your-org/config-repo
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+  # ============================================
+  # 自动扩缩容（使用Docker Swarm或K8s）
+  # ============================================
+  
+  # Portainer管理界面
+  portainer:
+    image: portainer/portainer-ce:latest
+    ports:
+      - "9000:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
+volumes:
+  postgres_auth_data:
+  postgres_user_data:
+  postgres_literature_data:
+  postgres_analysis_data:
+  literature_files:
+  file_processing:
+  minio_data:
+  rabbitmq_data:
+  prometheus_data:
+  grafana_data:
+  elasticsearch_data:
+  portainer_data:
+
+networks:
+  microservices-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
