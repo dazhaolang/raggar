@@ -121,6 +121,50 @@ export class ErrorHandler {
     const status = error.response?.status
     const data = error.response?.data
 
+    // 检查是否是标准化的错误格式
+    if (data && typeof data === 'object' && data.error_code) {
+      return this.parseStandardError(data)
+    }
+
+    // 兼容旧格式的错误处理
+    return this.parseLegacyError(status, data)
+  }
+
+  /**
+   * 解析标准化错误格式
+   */
+  private static parseStandardError(errorData: any): ErrorInfo {
+    const errorCode = errorData.error_code
+    
+    // 根据错误码映射到前端错误类型
+    const codeToTypeMap: Record<string, ErrorType> = {
+      'AUTH_1001': ErrorType.AUTHENTICATION_ERROR,
+      'AUTH_1002': ErrorType.AUTHENTICATION_ERROR,
+      'AUTH_1003': ErrorType.PERMISSION_DENIED,
+      'AUTH_1004': ErrorType.AUTHENTICATION_ERROR,
+      'AUTH_1005': ErrorType.VALIDATION_ERROR,
+      'AUTH_1006': ErrorType.VALIDATION_ERROR,
+      'USER_1103': ErrorType.API_LIMIT_EXCEEDED,
+      'USER_1104': ErrorType.API_LIMIT_EXCEEDED,
+      'FILE_1602': ErrorType.FILE_TOO_LARGE,
+      'FILE_1603': ErrorType.INVALID_FILE_TYPE,
+      'SYSTEM_1704': ErrorType.API_LIMIT_EXCEEDED,
+    }
+    
+    const errorType = codeToTypeMap[errorCode] || ErrorType.UNKNOWN_ERROR
+    const baseInfo = errorMessages[errorType]
+    
+    return {
+      ...baseInfo,
+      message: errorData.message || baseInfo.message,
+      suggestion: errorData.details?.suggestion || baseInfo.suggestion
+    }
+  }
+
+  /**
+   * 解析旧格式错误（向后兼容）
+   */
+  private static parseLegacyError(status: number, data: any): ErrorInfo {
     // 根据HTTP状态码判断错误类型
     switch (status) {
       case 400:

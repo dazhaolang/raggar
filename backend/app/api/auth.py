@@ -15,39 +15,17 @@ from app.core.security import (
     get_current_active_user
 )
 from app.models.user import User, UserMembership, MembershipType
+from app.schemas.user_schemas import (
+    UserRegisterRequest, UserLoginRequest, TokenResponse, UserResponse
+)
 from app.core.config import settings
 
 router = APIRouter()
 
-class UserRegister(BaseModel):
-    email: EmailStr
-    username: str
-    password: str
-    full_name: Optional[str] = None
-    institution: Optional[str] = None
-    research_field: Optional[str] = None
+# 使用统一的Schema定义，删除重复定义
 
-class UserLogin(BaseModel):
-    email: str
-    password: str
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str
-    user_info: dict
-
-class UserResponse(BaseModel):
-    id: int
-    email: str
-    username: str
-    full_name: Optional[str]
-    institution: Optional[str]
-    research_field: Optional[str]
-    membership_type: str
-    is_active: bool
-
-@router.post("/register", response_model=Token)
-async def register(user_data: UserRegister, db: Session = Depends(get_db)):
+@router.post("/register", response_model=TokenResponse)
+async def register(user_data: UserRegisterRequest, db: Session = Depends(get_db)):
     """用户注册"""
     
     # 检查邮箱是否已存在
@@ -94,18 +72,30 @@ async def register(user_data: UserRegister, db: Session = Depends(get_db)):
         data={"sub": str(user.id)}, expires_delta=access_token_expires
     )
     
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user_info": {
-            "id": user.id,
-            "email": user.email,
-            "username": user.username,
-            "membership_type": membership.membership_type.value
-        }
-    }
+    # 构造完整的用户响应对象
+    user_response = UserResponse(
+        id=user.id,
+        email=user.email,
+        username=user.username,
+        full_name=user.full_name,
+        institution=user.institution,
+        research_field=user.research_field,
+        is_active=user.is_active,
+        is_verified=user.is_verified,
+        created_at=user.created_at,
+        updated_at=user.updated_at,
+        last_login=user.last_login,
+        membership=membership
+    )
+    
+    return TokenResponse(
+        access_token=access_token,
+        token_type="bearer",
+        expires_in=settings.access_token_expire_minutes * 60,
+        user_info=user_response
+    )
 
-@router.post("/login", response_model=Token)
+@router.post("/login", response_model=TokenResponse)
 async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     """用户登录"""
     
@@ -133,19 +123,28 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         data={"sub": str(user.id)}, expires_delta=access_token_expires
     )
     
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user_info": {
-            "id": user.id,
-            "email": user.email,
-            "username": user.username,
-            "full_name": user.full_name,
-            "institution": user.institution,
-            "research_field": user.research_field,
-            "membership_type": membership.membership_type.value if membership else "free"
-        }
-    }
+    # 构造用户响应对象
+    user_response = UserResponse(
+        id=user.id,
+        email=user.email,
+        username=user.username,
+        full_name=user.full_name,
+        institution=user.institution,
+        research_field=user.research_field,
+        is_active=user.is_active,
+        is_verified=user.is_verified,
+        created_at=user.created_at,
+        updated_at=user.updated_at,
+        last_login=user.last_login,
+        membership=membership
+    )
+    
+    return TokenResponse(
+        access_token=access_token,
+        token_type="bearer",
+        expires_in=settings.access_token_expire_minutes * 60,
+        user_info=user_response
+    )
 
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_info(current_user: User = Depends(get_current_active_user)):

@@ -24,6 +24,7 @@ from app.api import (
 )
 from app.services.multi_model_coordinator import multi_model_coordinator, DEFAULT_MODEL_CONFIGS
 from app.middleware.performance_monitor import PerformanceMonitorMiddleware
+from app.core.exceptions import setup_exception_handlers
 
 # 创建数据库表
 Base.metadata.create_all(bind=engine)
@@ -48,6 +49,9 @@ app.add_middleware(
 
 # 性能监控中间件
 app.add_middleware(PerformanceMonitorMiddleware)
+
+# 设置统一异常处理
+setup_exception_handlers(app)
 
 # 静态文件服务
 os.makedirs("uploads", exist_ok=True)

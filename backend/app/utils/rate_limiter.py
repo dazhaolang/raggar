@@ -1,65 +1,119 @@
 """
-API请求限流工具
+限流器工具
+提供基于令牌桶算法的限流功能
 """
 
 import asyncio
 import time
-from typing import Dict
-from collections import deque
+from typing import Dict, Optional
+from dataclasses import dataclass
+from loguru import logger
+
+@dataclass
+class RateLimitConfig:
+    requests_per_minute: int
+    burst_size: Optional[int] = None
+    
+    def __post_init__(self):
+        if self.burst_size is None:
+            self.burst_size = max(1, self.requests_per_minute // 10)
 
 class RateLimiter:
-    """API请求限流器"""
+    """基于令牌桶算法的限流器"""
     
-    def __init__(self, requests_per_minute: int = 60):
-        self.requests_per_minute = requests_per_minute
-        self.requests = deque()
+    def __init__(self, requests_per_minute: int, burst_size: Optional[int] = None):
+        self.config = RateLimitConfig(requests_per_minute, burst_size)
+        self.tokens = float(self.config.burst_size)
+        self.last_update = time.time()
         self.lock = asyncio.Lock()
     
-    async def acquire(self):
-        """获取请求许可"""
+    async def acquire(self, tokens_needed: int = 1) -> bool:
+        """获取令牌"""
         async with self.lock:
             now = time.time()
             
-            # 清理过期的请求记录
-            while self.requests and self.requests[0] < now - 60:
-                self.requests.popleft()
+            # 计算应该添加的令牌数
+            time_passed = now - self.last_update
+            tokens_to_add = time_passed * (self.config.requests_per_minute / 60.0)
             
-            # 检查是否超过限制
-            if len(self.requests) >= self.requests_per_minute:
-                # 计算需要等待的时间
-                wait_time = 60 - (now - self.requests[0])
-                if wait_time > 0:
-                    await asyncio.sleep(wait_time)
-                    return await self.acquire()  # 递归重试
+            # 更新令牌桶
+            self.tokens = min(
+                self.config.burst_size, 
+                self.tokens + tokens_to_add
+            )
+            self.last_update = now
             
-            # 记录当前请求
-            self.requests.append(now)
+            # 检查是否有足够的令牌
+            if self.tokens >= tokens_needed:
+                self.tokens -= tokens_needed
+                return True
+            else:
+                return False
+    
+    async def wait_for_token(self, tokens_needed: int = 1, timeout: float = 60.0) -> bool:
+        """等待令牌可用"""
+        start_time = time.time()
+        
+        while time.time() - start_time < timeout:
+            if await self.acquire(tokens_needed):
+                return True
+            
+            # 计算等待时间
+            wait_time = min(1.0, 60.0 / self.config.requests_per_minute)
+            await asyncio.sleep(wait_time)
+        
+        return False
+    
+    def get_status(self) -> Dict[str, float]:
+        """获取限流器状态"""
+        return {
+            'available_tokens': self.tokens,
+            'max_tokens': self.config.burst_size,
+            'refill_rate': self.config.requests_per_minute / 60.0,
+            'last_update': self.last_update
+        }
 
-class APIKeyRotator:
-    """API密钥轮换器"""
+class MultiServiceRateLimiter:
+    """多服务限流管理器"""
     
-    def __init__(self, api_keys: list):
-        self.api_keys = api_keys
-        self.current_index = 0
-        self.usage_count = {}
-        
-        # 初始化使用计数
-        for key in api_keys:
-            self.usage_count[key] = 0
+    def __init__(self):
+        self.limiters: Dict[str, RateLimiter] = {}
+        self.default_configs = {
+            'openai': RateLimitConfig(60, 10),
+            'semantic_scholar': RateLimitConfig(100, 20),
+            'google_scholar': RateLimitConfig(60, 10),
+            'pubmed': RateLimitConfig(120, 20),
+            'arxiv': RateLimitConfig(180, 30),
+            'crossref': RateLimitConfig(50, 10)
+        }
     
-    def get_next_key(self) -> str:
-        """获取下一个可用的API密钥"""
-        if not self.api_keys:
-            raise ValueError("没有可用的API密钥")
+    def get_limiter(self, service_name: str) -> RateLimiter:
+        """获取或创建服务限流器"""
+        if service_name not in self.limiters:
+            config = self.default_configs.get(service_name, RateLimitConfig(60, 10))
+            self.limiters[service_name] = RateLimiter(
+                config.requests_per_minute, 
+                config.burst_size
+            )
         
-        # 轮换策略：使用次数最少的密钥
-        min_usage_key = min(self.usage_count.keys(), key=lambda k: self.usage_count[k])
-        self.usage_count[min_usage_key] += 1
-        
-        return min_usage_key
+        return self.limiters[service_name]
     
-    def mark_key_error(self, api_key: str):
-        """标记API密钥出错"""
-        if api_key in self.usage_count:
-            # 增加使用计数作为惩罚
-            self.usage_count[api_key] += 10
+    async def acquire_for_service(self, service_name: str, tokens_needed: int = 1) -> bool:
+        """为特定服务获取令牌"""
+        limiter = self.get_limiter(service_name)
+        return await limiter.acquire(tokens_needed)
+    
+    async def wait_for_service(self, service_name: str, tokens_needed: int = 1, timeout: float = 60.0) -> bool:
+        """等待特定服务的令牌"""
+        limiter = self.get_limiter(service_name)
+        return await limiter.wait_for_token(tokens_needed, timeout)
+    
+    def get_all_status(self) -> Dict[str, Dict[str, float]]:
+        """获取所有限流器状态"""
+        return {
+            service_name: limiter.get_status()
+            for service_name, limiter in self.limiters.items()
+        }
+
+# 全局多服务限流器
+global_rate_limiter = MultiServiceRateLimiter()

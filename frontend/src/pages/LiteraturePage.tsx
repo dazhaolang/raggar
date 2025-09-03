@@ -23,7 +23,9 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 
-import { literatureAPI } from '@/services/api'
+import { literatureAPI } from '@/services/api-typed'
+import { ErrorHandler } from '@/utils/errorHandling'
+import { useToast } from '@/components/ui/use-toast'
 import { Literature } from '@/types'
 import LiteratureYearChart from '@/components/charts/LiteratureYearChart'
 import JournalDistributionChart from '@/components/charts/JournalDistributionChart'
@@ -38,17 +40,31 @@ import { BatchOperationService } from '@/services/batchOperations'
 
 const LiteraturePage: React.FC = () => {
   const { projectId } = useParams<{ projectId: string }>()
+  const { toast } = useToast()
   const [searchTerm, setSearchTerm] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedLiterature, setSelectedLiterature] = useState<Literature | null>(null)
   const [showAdvancedSearch, setShowAdvancedSearch] = useState(false)
   const [showSearchHistory, setShowSearchHistory] = useState(false)
   const [showSuggestions, setShowSuggestions] = useState(false)
+  
+  // 确保projectId存在且为数字
+  const numericProjectId = projectId ? parseInt(projectId) : 0
+  if (!numericProjectId) {
+    throw new Error('无效的项目ID')
+  }
 
   // 获取文献列表
-  const { data: literature = [], isLoading } = useQuery({
-    queryKey: ['project-literature', projectId, currentPage],
-    queryFn: () => literatureAPI.getProjectLiterature(Number(projectId), currentPage),
+  const { data: literatureResponse, isLoading, error } = useQuery({
+    queryKey: ['project-literature', numericProjectId, currentPage],
+    queryFn: async () => {
+      try {
+        return await literatureAPI.getProjectLiterature(numericProjectId, currentPage, 20)
+      } catch (error) {
+        ErrorHandler.showError(error, toast)
+        throw error
+      }
+    },
     enabled: !!projectId
   })
 

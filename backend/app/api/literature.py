@@ -10,41 +10,27 @@ import asyncio
 
 from app.core.database import get_db
 from app.core.security import get_current_active_user
+from app.core.exceptions import ErrorFactory, handle_exceptions, ErrorCode
 from app.models.user import User
 from app.models.project import Project
 from app.models.literature import Literature, LiteratureSegment
 from app.models.task import Task
-from app.services.literature_collector import LiteratureCollector
+from app.services.literature_collector import EnhancedLiteratureCollector
 from app.services.pdf_processor import PDFProcessor
 from app.services.ai_service import AIService
-from app.tasks.literature_tasks import start_literature_collection_task
+from app.schemas.literature_schemas import (
+    LiteratureCreateRequest, LiteratureUpdateRequest, LiteratureResponse,
+    LiteratureListResponse, LiteratureSearchRequest, LiteratureSearchResponse,
+    LiteratureCollectionRequest, LiteratureCollectionResponse,
+    LiteratureStatisticsResponse
+)
 
 router = APIRouter()
 
-class LiteratureCollectionRequest(BaseModel):
-    project_id: int
-    keywords: List[str]
-    max_count: Optional[int] = 1000
-    sources: List[str] = ["semantic_scholar", "google_scholar"]
+# 使用统一的Schema定义，删除重复定义
 
-class LiteratureResponse(BaseModel):
-    id: int
-    title: str
-    authors: List[str]
-    abstract: Optional[str]
-    journal: Optional[str]
-    publication_year: Optional[int]
-    citation_count: int
-    quality_score: float
-    relevance_score: Optional[float]
-    is_processed: bool
-
-class CollectionTaskResponse(BaseModel):
-    task_id: int
-    message: str
-    estimated_duration: int
-
-@router.post("/collect", response_model=CollectionTaskResponse)
+@router.post("/collect", response_model=LiteratureCollectionResponse)
+@handle_exceptions(ErrorCode.EXTERNAL_API_ERROR)
 async def start_literature_collection(
     request: LiteratureCollectionRequest,
     background_tasks: BackgroundTasks,

@@ -6,15 +6,8 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { authAPI } from '@/services/api'
 
-interface User {
-  id: number
-  email: string
-  username: string
-  full_name?: string
-  institution?: string
-  research_field?: string
-  membership_type: string
-}
+// 导入统一的User类型定义
+import { User } from '@/types'
 
 interface AuthState {
   user: User | null

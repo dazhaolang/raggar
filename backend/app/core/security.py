@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.user import User
+from app.core.exceptions import ErrorFactory, AuthenticationError, ErrorCode
 
 # 密码加密上下文
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -53,30 +54,36 @@ async def get_current_user(
     db: Session = Depends(get_db)
 ) -> User:
     """获取当前用户"""
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
     
-    token = credentials.credentials
-    payload = verify_token(token)
-    
-    if payload is None:
-        raise credentials_exception
-    
-    user_id: int = payload.get("sub")
-    if user_id is None:
-        raise credentials_exception
-    
-    user = db.query(User).filter(User.id == user_id).first()
-    if user is None:
-        raise credentials_exception
-    
-    return user
+    try:
+        token = credentials.credentials
+        payload = verify_token(token)
+        
+        if payload is None:
+            raise AuthenticationError(ErrorCode.TOKEN_EXPIRED, "令牌无效或已过期")
+        
+        user_id: int = payload.get("sub")
+        if user_id is None:
+            raise AuthenticationError(ErrorCode.INVALID_CREDENTIALS, "令牌中缺少用户信息")
+        
+        user = db.query(User).filter(User.id == user_id).first()
+        if user is None:
+            raise AuthenticationError(ErrorCode.USER_NOT_FOUND, f"用户不存在: {user_id}")
+        
+        # 更新最后登录时间
+        user.last_login = datetime.utcnow()
+        db.commit()
+        
+        return user
+        
+    except AuthenticationError:
+        raise
+    except Exception as e:
+        logger.error(f"获取当前用户失败: {e}")
+        raise AuthenticationError(ErrorCode.INVALID_CREDENTIALS, "身份验证失败")
 
 async def get_current_active_user(current_user: User = Depends(get_current_user)) -> User:
     """获取当前活跃用户"""
     if not current_user.is_active:
-        raise HTTPException(status_code=400, detail="Inactive user")
+        raise AuthenticationError(ErrorCode.ACCOUNT_DISABLED, "账户已被禁用")
     return current_user
