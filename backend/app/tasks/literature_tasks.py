@@ -15,7 +15,7 @@ from app.models.literature import Literature, LiteratureSegment
 from app.services.literature_collector import LiteratureCollector
 from app.services.pdf_processor import PDFProcessor
 from app.services.ai_service import AIService
-from app.services.experience_engine import ExperienceEngine
+from app.services.experience_engine import EnhancedExperienceEngine
 
 async def start_literature_collection_task(
     task_id: int,

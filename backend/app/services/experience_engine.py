@@ -13,6 +13,7 @@ from sqlalchemy import and_, desc
 
 from app.core.config import settings
 from app.services.ai_service import AIService
+from app.services.literature_reliability_service import LiteratureReliabilityService
 from app.models.experience import ExperienceBook, MainExperience
 from app.models.literature import LiteratureSegment, Literature
 from app.models.task import Task, TaskProgress
@@ -25,6 +26,7 @@ class EnhancedExperienceEngine:
     def __init__(self, db: Session):
         self.db = db
         self.ai_service = AIService()
+        self.reliability_service = LiteratureReliabilityService(db)
         
         # 动态停止机制配置
         self.stop_conditions = {
@@ -66,7 +68,7 @@ class EnhancedExperienceEngine:
         task_id: Optional[int] = None
     ) -> Dict:
         """
-        运行经验增强流程
+        运行经验增强流程 - 集成可靠性排序和偏离检测
         
         Args:
             project_id: 项目ID
@@ -80,37 +82,104 @@ class EnhancedExperienceEngine:
         try:
             logger.info(f"开始经验增强流程，项目ID: {project_id}")
             
-            # 初始化变量
+            # 1. 获取文献并按可靠性排序
+            if task_id:
+                await self._update_task_progress(
+                    task_id, "评估文献可靠性", 5.0, 
+                    {"total_segments": len(literature_segments)}
+                )
+            
+            # 获取文献对象并评估可靠性
+            literature_list = []
+            for segment in literature_segments:
+                if segment.literature not in literature_list:
+                    literature_list.append(segment.literature)
+            
+            # 批量评估文献可靠性
+            await self.reliability_service.batch_evaluate_literature_reliability(literature_list)
+            
+            # 按可靠性排序文献
+            sorted_literature = self.reliability_service.sort_literature_by_reliability(
+                literature_list, prioritize_high_reliability=True
+            )
+            
+            # 重新组织段落顺序
+            sorted_segments = []
+            for literature in sorted_literature:
+                lit_segments = [s for s in literature_segments if s.literature_id == literature.id]
+                sorted_segments.extend(lit_segments)
+            
+            # 2. 初始化变量
             current_experience = None
             iteration_round = 1
             consecutive_low_gain_rounds = 0
-            total_literature_count = len(literature_segments)
+            total_literature_count = len(sorted_segments)
             batch_size = 4  # 每轮4篇文献
+            processed_segments = 0
+            skipped_segments = []
             
-            # 更新任务进度
             if task_id:
                 await self._update_task_progress(
-                    task_id, "开始经验增强", 5.0, 
-                    {"total_literature": total_literature_count, "batch_size": batch_size}
+                    task_id, "开始可靠性优先的经验增强", 10.0, 
+                    {"sorted_literature": len(sorted_literature), "batch_size": batch_size}
                 )
             
-            # 分批处理文献
+            # 3. 分批处理文献（优先处理高可靠性文献）
             for batch_start in range(0, total_literature_count, batch_size):
                 batch_end = min(batch_start + batch_size, total_literature_count)
-                current_batch = literature_segments[batch_start:batch_end]
+                current_batch = sorted_segments[batch_start:batch_end]
                 
-                logger.info(f"处理第{iteration_round}轮，文献 {batch_start+1}-{batch_end}")
+                logger.info(f"处理第{iteration_round}轮，文献段落 {batch_start+1}-{batch_end}")
                 
-                # 准备当前批次的文献内容
+                # 4. 对当前批次进行偏离检测（如果已有经验）
+                valid_batch = []
+                if current_experience and iteration_round > 1:
+                    for segment in current_batch:
+                        # 计算偏离度
+                        deviation_result = await self.reliability_service.calculate_experience_deviation(
+                            segment.content,
+                            current_experience,
+                            research_question
+                        )
+                        
+                        # 判断是否跳过
+                        skip_result = await self.reliability_service.should_skip_literature(
+                            segment.literature,
+                            deviation_result
+                        )
+                        
+                        if skip_result["should_skip"]:
+                            logger.info(f"跳过文献段落 {segment.id}: {skip_result['skip_reasons']}")
+                            skipped_segments.append({
+                                "segment_id": segment.id,
+                                "literature_title": segment.literature.title[:100],
+                                "skip_reasons": skip_result["skip_reasons"],
+                                "reliability_score": skip_result["reliability_score"],
+                                "deviation": skip_result["overall_deviation"]
+                            })
+                        else:
+                            valid_batch.append(segment)
+                else:
+                    # 第一轮或无现有经验时，不进行偏离检测
+                    valid_batch = current_batch
+                
+                if not valid_batch:
+                    logger.info(f"第{iteration_round}轮所有文献段落被跳过，继续下一轮")
+                    iteration_round += 1
+                    continue
+                
+                # 5. 准备有效批次的文献内容
                 batch_contents = []
-                for segment in current_batch:
+                for segment in valid_batch:
                     batch_contents.append({
                         "structured_content": segment.structured_data or {},
                         "content": segment.content,
-                        "segment_type": segment.segment_type
+                        "segment_type": segment.segment_type,
+                        "literature_reliability": segment.literature.reliability_score or 0.5,
+                        "impact_factor": segment.literature.impact_factor or 0.0
                     })
                 
-                # 生成经验书
+                # 6. 生成经验书
                 experience_result = await self.ai_service.generate_experience_book(
                     research_question, batch_contents, current_experience
                 )
@@ -119,18 +188,19 @@ class EnhancedExperienceEngine:
                     logger.error(f"第{iteration_round}轮经验生成失败")
                     continue
                 
-                # 更新经验内容
+                # 7. 更新经验内容
                 new_experience = experience_result["experience_content"]
                 information_gain = experience_result["information_gain"]
+                processed_segments += len(valid_batch)
                 
-                # 保存经验书版本
+                # 8. 保存经验书版本
                 experience_book = ExperienceBook(
                     project_id=project_id,
-                    title=f"经验书 - 第{iteration_round}轮",
+                    title=f"经验书 - 第{iteration_round}轮 (可靠性优先)",
                     research_question=research_question,
                     iteration_round=iteration_round,
-                    total_literature_count=total_literature_count,
-                    current_batch_count=len(current_batch),
+                    total_literature_count=len(valid_batch),
+                    current_batch_count=len(valid_batch),
                     content=new_experience,
                     information_gain=information_gain,
                     status="completed" if batch_end >= total_literature_count else "generating"
@@ -139,7 +209,7 @@ class EnhancedExperienceEngine:
                 self.db.add(experience_book)
                 self.db.commit()
                 
-                # 检查停止条件
+                # 9. 检查停止条件
                 if information_gain < settings.stop_threshold:
                     consecutive_low_gain_rounds += 1
                     logger.info(f"信息增益较低: {information_gain:.3f}, 连续低增益轮次: {consecutive_low_gain_rounds}")
@@ -153,15 +223,17 @@ class EnhancedExperienceEngine:
                     self.db.commit()
                     break
                 
-                # 更新进度
-                progress = min(95.0, (batch_end / total_literature_count) * 90 + 5)
+                # 10. 更新进度
+                progress = min(95.0, (batch_end / total_literature_count) * 85 + 10)
                 if task_id:
                     await self._update_task_progress(
                         task_id, f"完成第{iteration_round}轮迭代", progress,
                         {
                             "iteration_round": iteration_round,
                             "information_gain": information_gain,
-                            "processed_literature": batch_end
+                            "processed_segments": processed_segments,
+                            "skipped_segments": len(skipped_segments),
+                            "valid_batch_size": len(valid_batch)
                         }
                     )
                 
@@ -173,7 +245,7 @@ class EnhancedExperienceEngine:
                     logger.warning("达到最大迭代轮次，强制停止")
                     break
             
-            # 标记最终版本
+            # 11. 标记最终版本
             if current_experience:
                 final_book = self.db.query(ExperienceBook).filter(
                     ExperienceBook.project_id == project_id,
@@ -184,14 +256,16 @@ class EnhancedExperienceEngine:
                     final_book.is_final = True
                     self.db.commit()
             
-            # 完成任务
+            # 12. 完成任务
             if task_id:
                 await self._update_task_progress(
                     task_id, "经验增强完成", 100.0,
                     {
                         "final_round": iteration_round - 1,
-                        "total_literature_processed": total_literature_count,
-                        "final_experience_id": final_book.id if final_book else None
+                        "total_segments_processed": processed_segments,
+                        "total_segments_skipped": len(skipped_segments),
+                        "final_experience_id": final_book.id if final_book else None,
+                        "skipped_details": skipped_segments
                     }
                 )
             
@@ -201,8 +275,12 @@ class EnhancedExperienceEngine:
                 "total_rounds": iteration_round - 1,
                 "final_experience_id": final_book.id if final_book else None,
                 "metadata": {
-                    "total_literature": total_literature_count,
-                    "stopped_reason": "dynamic_stop" if consecutive_low_gain_rounds >= settings.consecutive_low_rounds else "completed"
+                    "total_segments": total_literature_count,
+                    "processed_segments": processed_segments,
+                    "skipped_segments": len(skipped_segments),
+                    "skipped_details": skipped_segments,
+                    "stopped_reason": "dynamic_stop" if consecutive_low_gain_rounds >= settings.consecutive_low_rounds else "completed",
+                    "reliability_filtering_enabled": True
                 }
             }
             
@@ -219,7 +297,7 @@ class EnhancedExperienceEngine:
         research_domain: str,
         task_id: Optional[int] = None
     ) -> Dict:
-        """为项目生成主经验"""
+        """为项目生成主经验 - 优先使用高可靠性文献"""
         try:
             logger.info(f"开始生成项目主经验，项目ID: {project_id}")
             
@@ -241,22 +319,93 @@ class EnhancedExperienceEngine:
             # 更新进度
             if task_id:
                 await self._update_task_progress(
-                    task_id, "准备文献内容", 10.0,
+                    task_id, "评估文献可靠性", 10.0,
                     {"literature_segments": len(literature_segments)}
                 )
             
-            # 准备文献内容
-            literature_contents = []
+            # 获取文献对象并评估可靠性
+            literature_list = []
             for segment in literature_segments:
+                if segment.literature not in literature_list:
+                    literature_list.append(segment.literature)
+            
+            # 批量评估文献可靠性
+            await self.reliability_service.batch_evaluate_literature_reliability(literature_list)
+            
+            # 按可靠性排序文献
+            sorted_literature = self.reliability_service.sort_literature_by_reliability(
+                literature_list, prioritize_high_reliability=True
+            )
+            
+            if task_id:
+                await self._update_task_progress(
+                    task_id, "准备高质量文献内容", 25.0,
+                    {"sorted_literature": len(sorted_literature)}
+                )
+            
+            # 优先选择高可靠性文献的段落
+            high_quality_segments = []
+            medium_quality_segments = []
+            low_quality_segments = []
+            
+            for literature in sorted_literature:
+                lit_segments = [s for s in literature_segments if s.literature_id == literature.id]
+                reliability_score = literature.reliability_score or 0.5
+                
+                if reliability_score >= 0.8:
+                    high_quality_segments.extend(lit_segments)
+                elif reliability_score >= 0.5:
+                    medium_quality_segments.extend(lit_segments)
+                else:
+                    low_quality_segments.extend(lit_segments)
+            
+            # 构建分层的文献内容
+            literature_contents = []
+            
+            # 1. 优先使用高质量文献
+            for segment in high_quality_segments:
                 literature_contents.append({
                     "structured_content": segment.structured_data or {},
                     "content": segment.content,
-                    "segment_type": segment.segment_type
+                    "segment_type": segment.segment_type,
+                    "reliability_score": segment.literature.reliability_score or 0.5,
+                    "impact_factor": segment.literature.impact_factor or 0.0,
+                    "quality_tier": "high"
                 })
+            
+            # 2. 补充中等质量文献
+            for segment in medium_quality_segments:
+                literature_contents.append({
+                    "structured_content": segment.structured_data or {},
+                    "content": segment.content,
+                    "segment_type": segment.segment_type,
+                    "reliability_score": segment.literature.reliability_score or 0.5,
+                    "impact_factor": segment.literature.impact_factor or 0.0,
+                    "quality_tier": "medium"
+                })
+            
+            # 3. 谨慎使用低质量文献（仅当高质量文献不足时）
+            if len(high_quality_segments) + len(medium_quality_segments) < 10:
+                for segment in low_quality_segments[:5]:  # 最多5个低质量段落
+                    literature_contents.append({
+                        "structured_content": segment.structured_data or {},
+                        "content": segment.content,
+                        "segment_type": segment.segment_type,
+                        "reliability_score": segment.literature.reliability_score or 0.5,
+                        "impact_factor": segment.literature.impact_factor or 0.0,
+                        "quality_tier": "low"
+                    })
             
             # 生成主经验
             if task_id:
-                await self._update_task_progress(task_id, "生成主经验", 50.0, {})
+                await self._update_task_progress(
+                    task_id, "生成基于高质量文献的主经验", 60.0, 
+                    {
+                        "high_quality_segments": len(high_quality_segments),
+                        "medium_quality_segments": len(medium_quality_segments),
+                        "low_quality_segments_used": min(5, len(low_quality_segments))
+                    }
+                )
             
             main_exp_result = await self.ai_service.generate_main_experience(
                 research_domain, literature_contents
@@ -265,17 +414,21 @@ class EnhancedExperienceEngine:
             if not main_exp_result["success"]:
                 return main_exp_result
             
+            # 计算质量指标
+            avg_reliability = sum(content.get("reliability_score", 0.5) for content in literature_contents) / len(literature_contents)
+            avg_impact_factor = sum(content.get("impact_factor", 0.0) for content in literature_contents) / len(literature_contents)
+            
             # 保存主经验
             main_experience = MainExperience(
                 project_id=project_id,
-                title=f"{research_domain} - 主经验",
+                title=f"{research_domain} - 主经验 (可靠性优化)",
                 research_domain=research_domain,
                 coverage_scope=main_exp_result.get("coverage_scope", []),
                 content=main_exp_result["main_experience"],
                 source_literature_count=len(literature_contents),
-                completeness_score=0.9,  # 基于全量文献生成，完整性较高
-                accuracy_score=0.85,
-                usefulness_score=0.9
+                completeness_score=min(0.95, 0.7 + avg_reliability * 0.25),  # 基于可靠性调整完整性
+                accuracy_score=min(0.95, 0.6 + avg_reliability * 0.35),      # 基于可靠性调整准确性
+                usefulness_score=min(0.95, 0.7 + avg_impact_factor * 0.05)   # 基于影响因子调整实用性
             )
             
             self.db.add(main_experience)
@@ -285,7 +438,11 @@ class EnhancedExperienceEngine:
             if task_id:
                 await self._update_task_progress(
                     task_id, "主经验生成完成", 100.0,
-                    {"main_experience_id": main_experience.id}
+                    {
+                        "main_experience_id": main_experience.id,
+                        "avg_reliability_score": avg_reliability,
+                        "avg_impact_factor": avg_impact_factor
+                    }
                 )
             
             return {
@@ -293,7 +450,17 @@ class EnhancedExperienceEngine:
                 "main_experience": main_exp_result["main_experience"],
                 "main_experience_id": main_experience.id,
                 "coverage_scope": main_exp_result.get("coverage_scope", []),
-                "metadata": main_exp_result.get("metadata", {})
+                "metadata": {
+                    **main_exp_result.get("metadata", {}),
+                    "reliability_optimization": True,
+                    "avg_reliability_score": avg_reliability,
+                    "avg_impact_factor": avg_impact_factor,
+                    "quality_distribution": {
+                        "high_quality_segments": len(high_quality_segments),
+                        "medium_quality_segments": len(medium_quality_segments),
+                        "low_quality_segments_used": min(5, len(low_quality_segments))
+                    }
+                }
             }
             
         except Exception as e:
