@@ -15,7 +15,7 @@ from app.models.experience import ExperienceBook, MainExperience
 from app.models.literature import LiteratureSegment
 from app.models.task import Task
 from app.services.ai_service import AIService
-from app.services.experience_engine import ExperienceEngine
+from app.services.experience_engine import EnhancedExperienceEngine
 from app.services.rag_service import RAGService
 from app.core.config import settings
 from loguru import logger
@@ -65,7 +65,7 @@ async def ask_research_question(
         raise HTTPException(status_code=404, detail="项目不存在")
     
     ai_service = AIService()
-    experience_engine = ExperienceEngine(db)
+    experience_engine = EnhancedExperienceEngine(db)
     
     try:
         if request.use_main_experience:
@@ -540,3 +540,99 @@ async def _generate_follow_up_suggestions(question: str, answer: str) -> List[st
     except Exception as e:
         logger.error(f"生成后续建议失败: {e}")
         return []
+
+
+# 新增可靠性优化的经验生成Schema
+class ReliabilityOptimizedExperienceRequest(BaseModel):
+    project_id: int
+    research_question: str
+    reliability_threshold: Optional[float] = 0.6
+    enable_deviation_filtering: Optional[bool] = True
+
+class ReliabilityOptimizedExperienceResponse(BaseModel):
+    success: bool
+    task_id: int
+    estimated_duration: int
+    reliability_stats: Dict
+
+
+@router.post("/generate-experience-with-reliability", response_model=ReliabilityOptimizedExperienceResponse)
+@handle_exceptions(ErrorCode.INTERNAL_ERROR)
+async def start_reliability_optimized_experience_generation(
+    request: ReliabilityOptimizedExperienceRequest,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """启动基于可靠性优化的经验生成任务"""
+    
+    # 验证项目所有权
+    project = db.query(Project).filter(
+        Project.id == request.project_id,
+        Project.owner_id == current_user.id
+    ).first()
+    
+    if not project:
+        raise HTTPException(status_code=404, detail="项目不存在")
+    
+    # 检查是否有足够的文献段落
+    from app.models.literature import Literature
+    segment_count = db.query(LiteratureSegment).join(Literature).filter(
+        Literature.projects.any(id=request.project_id)
+    ).count()
+    
+    if segment_count < 10:
+        raise HTTPException(
+            status_code=400, 
+            detail="文献段落数量不足，建议先采集更多文献"
+        )
+    
+    # 获取文献可靠性统计
+    literature_list = db.query(Literature).filter(
+        Literature.projects.any(id=request.project_id)
+    ).all()
+    
+    reliability_stats = {
+        "total_literature": len(literature_list),
+        "high_reliability": len([l for l in literature_list if (l.reliability_score or 0.5) >= 0.8]),
+        "medium_reliability": len([l for l in literature_list if 0.5 <= (l.reliability_score or 0.5) < 0.8]),
+        "low_reliability": len([l for l in literature_list if (l.reliability_score or 0.5) < 0.5]),
+        "avg_reliability": sum(l.reliability_score or 0.5 for l in literature_list) / len(literature_list) if literature_list else 0.5
+    }
+    
+    # 创建可靠性优化的经验生成任务
+    task = Task(
+        project_id=request.project_id,
+        task_type="reliability_optimized_experience_generation",
+        title="可靠性优化经验生成",
+        description=f"基于 {segment_count} 个文献段落生成经验书（优先高可靠性文献）",
+        config={
+            "research_question": request.research_question,
+            "reliability_threshold": request.reliability_threshold,
+            "enable_deviation_filtering": request.enable_deviation_filtering,
+            "reliability_optimization": True
+        },
+        status="pending",
+        estimated_duration=segment_count * 7  # 可靠性评估增加时间
+    )
+    
+    db.add(task)
+    db.commit()
+    db.refresh(task)
+    
+    # 启动后台任务
+    from app.tasks.reliability_optimized_tasks import start_reliability_optimized_experience_generation_task
+    background_tasks.add_task(
+        start_reliability_optimized_experience_generation_task,
+        task.id,
+        request.research_question,
+        request.reliability_threshold,
+        request.enable_deviation_filtering
+    )
+    
+    return {
+        "success": True,
+        "task_id": task.id,
+        "estimated_duration": task.estimated_duration,
+        "reliability_stats": reliability_stats
+    }

@@ -18,6 +18,7 @@ from app.models.task import Task
 from app.services.literature_collector import EnhancedLiteratureCollector
 from app.services.pdf_processor import PDFProcessor
 from app.services.ai_service import AIService
+from app.services.literature_reliability_service import LiteratureReliabilityService
 from app.schemas.literature_schemas import (
     LiteratureCreateRequest, LiteratureUpdateRequest, LiteratureResponse,
     LiteratureListResponse, LiteratureSearchRequest, LiteratureSearchResponse,
@@ -282,4 +283,173 @@ async def get_project_literature_statistics(
         "total_segments": total_segments,
         "year_distribution": [{"year": row[0], "count": row[1]} for row in year_stats],
         "top_journals": [{"journal": row[0], "count": row[1]} for row in journal_stats]
+    }
+
+
+# 新增的可靠性相关Schema
+class LiteratureReliabilityRequest(BaseModel):
+    project_id: int
+
+class LiteratureReliabilityResponse(BaseModel):
+    success: bool
+    total_processed: int
+    reliability_distribution: Dict[str, int]
+    avg_reliability_score: float
+    top_reliable_literature: List[Dict]
+
+class LiteratureReliabilitySortRequest(BaseModel):
+    project_id: int
+    prioritize_high_reliability: bool = True
+    limit: Optional[int] = 50
+
+class LiteratureReliabilitySortResponse(BaseModel):
+    success: bool
+    sorted_literature: List[Dict]
+    reliability_stats: Dict
+
+
+@router.post("/evaluate-reliability", response_model=LiteratureReliabilityResponse)
+@handle_exceptions(ErrorCode.INTERNAL_ERROR)
+async def evaluate_literature_reliability(
+    request: LiteratureReliabilityRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """评估项目文献的可靠性"""
+    
+    # 验证项目所有权
+    project = db.query(Project).filter(
+        Project.id == request.project_id,
+        Project.owner_id == current_user.id
+    ).first()
+    
+    if not project:
+        raise HTTPException(status_code=404, detail="项目不存在")
+    
+    # 获取项目文献
+    literature_list = db.query(Literature).filter(
+        Literature.projects.any(id=request.project_id)
+    ).all()
+    
+    if not literature_list:
+        raise HTTPException(status_code=404, detail="项目中没有文献")
+    
+    # 初始化可靠性服务
+    reliability_service = LiteratureReliabilityService(db)
+    
+    # 批量评估可靠性
+    result = await reliability_service.batch_evaluate_literature_reliability(literature_list)
+    
+    if not result["success"]:
+        raise HTTPException(status_code=500, detail=f"可靠性评估失败: {result.get('error')}")
+    
+    # 统计可靠性分布
+    reliability_distribution = {"high": 0, "medium": 0, "low": 0, "unknown": 0}
+    total_reliability = 0
+    
+    for lit in literature_list:
+        reliability_level = lit.source_reliability or "unknown"
+        reliability_distribution[reliability_level] += 1
+        total_reliability += lit.reliability_score or 0.5
+    
+    avg_reliability = total_reliability / len(literature_list)
+    
+    # 获取可靠性最高的文献
+    top_reliable = sorted(
+        literature_list, 
+        key=lambda x: x.reliability_score or 0.0, 
+        reverse=True
+    )[:10]
+    
+    top_reliable_literature = []
+    for lit in top_reliable:
+        top_reliable_literature.append({
+            "id": lit.id,
+            "title": lit.title[:100],
+            "journal": lit.journal,
+            "impact_factor": lit.impact_factor,
+            "reliability_score": lit.reliability_score,
+            "source_reliability": lit.source_reliability,
+            "citation_count": lit.citation_count
+        })
+    
+    return {
+        "success": True,
+        "total_processed": result["total_processed"],
+        "reliability_distribution": reliability_distribution,
+        "avg_reliability_score": avg_reliability,
+        "top_reliable_literature": top_reliable_literature
+    }
+
+
+@router.post("/sort-by-reliability", response_model=LiteratureReliabilitySortResponse)
+@handle_exceptions(ErrorCode.INTERNAL_ERROR)
+async def sort_literature_by_reliability(
+    request: LiteratureReliabilitySortRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """按可靠性排序文献"""
+    
+    # 验证项目所有权
+    project = db.query(Project).filter(
+        Project.id == request.project_id,
+        Project.owner_id == current_user.id
+    ).first()
+    
+    if not project:
+        raise HTTPException(status_code=404, detail="项目不存在")
+    
+    # 获取项目文献
+    literature_list = db.query(Literature).filter(
+        Literature.projects.any(id=request.project_id)
+    ).all()
+    
+    if not literature_list:
+        raise HTTPException(status_code=404, detail="项目中没有文献")
+    
+    # 初始化可靠性服务
+    reliability_service = LiteratureReliabilityService(db)
+    
+    # 排序文献
+    sorted_literature = reliability_service.sort_literature_by_reliability(
+        literature_list, 
+        prioritize_high_reliability=request.prioritize_high_reliability
+    )
+    
+    # 限制返回数量
+    if request.limit:
+        sorted_literature = sorted_literature[:request.limit]
+    
+    # 构建返回数据
+    sorted_literature_data = []
+    for lit in sorted_literature:
+        sorted_literature_data.append({
+            "id": lit.id,
+            "title": lit.title,
+            "authors": lit.authors,
+            "journal": lit.journal,
+            "publication_year": lit.publication_year,
+            "impact_factor": lit.impact_factor,
+            "citation_count": lit.citation_count,
+            "reliability_score": lit.reliability_score,
+            "source_reliability": lit.source_reliability,
+            "doi": lit.doi
+        })
+    
+    # 计算可靠性统计
+    reliability_scores = [lit.reliability_score or 0.5 for lit in sorted_literature]
+    reliability_stats = {
+        "avg_reliability": sum(reliability_scores) / len(reliability_scores),
+        "max_reliability": max(reliability_scores),
+        "min_reliability": min(reliability_scores),
+        "high_reliability_count": len([s for s in reliability_scores if s >= 0.8]),
+        "medium_reliability_count": len([s for s in reliability_scores if 0.5 <= s < 0.8]),
+        "low_reliability_count": len([s for s in reliability_scores if s < 0.5])
+    }
+    
+    return {
+        "success": True,
+        "sorted_literature": sorted_literature_data,
+        "reliability_stats": reliability_stats
     }

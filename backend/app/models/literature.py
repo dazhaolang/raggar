@@ -37,6 +37,8 @@ class Literature(Base):
     citation_count = Column(Integer, default=0)
     impact_factor = Column(Float)
     quality_score = Column(Float)  # 综合质量评分
+    reliability_score = Column(Float, default=0.5)  # 可靠性评分 (0-1)
+    source_reliability = Column(String(50), default="unknown")  # 来源可靠性等级: high, medium, low, unknown
     
     # 处理状态
     is_downloaded = Column(Boolean, default=False)
