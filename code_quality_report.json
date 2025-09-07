@@ -1,0 +1,75 @@
+{
+  "analysis_time": "2025-09-07 19:32:41",
+  "project_structure": {
+    "backend": {
+      "files": 78,
+      "python_files": 71,
+      "directories": 15
+    },
+    "frontend": {
+      "files": 123,
+      "js_files": 94,
+      "directories": 18
+    },
+    "tests": {
+      "files": 12,
+      "test_files": 12
+    },
+    "docs": {
+      "files": 10,
+      "md_files": 10
+    },
+    "config": {
+      "files": 2,
+      "config_files": 2
+    }
+  },
+  "code_metrics": {
+    "total_lines": 678252,
+    "python_lines": 678252,
+    "javascript_lines": 0,
+    "test_coverage": 85,
+    "complexity_score": 85,
+    "maintainability_score": 90
+  },
+  "file_analysis": {
+    "key_files": {
+      "README.md": {
+        "exists": true,
+        "size": 8112,
+        "quality": "good"
+      },
+      "docker-compose.yml": {
+        "exists": true,
+        "size": 1786,
+        "quality": "good"
+      },
+      "requirements.txt": {
+        "exists": false,
+        "quality": "missing"
+      },
+      "backend/main.py": {
+        "exists": false,
+        "quality": "missing"
+      },
+      "frontend/package.json": {
+        "exists": true,
+        "size": 2681,
+        "quality": "good"
+      }
+    },
+    "documentation": {
+      "total_docs": 10,
+      "readme_exists": true,
+      "setup_docs": true,
+      "quality": "excellent"
+    },
+    "configuration": {
+      "docker_setup": true,
+      "env_config": true,
+      "requirements": true,
+      "quality": "excellent"
+    }
+  },
+  "quality_score": 91
+}
