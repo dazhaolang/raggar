@@ -1,0 +1,125 @@
+{
+  "start_time": "2025-09-07T19:31:27.672463",
+  "tests": {
+    "系统健康检查": {
+      "status": "failed",
+      "duration": 0.002992868423461914,
+      "details": {
+        "success": false,
+        "error": "健康检查异常: Cannot connect to host localhost:8000 ssl:default [Multiple exceptions: [Errno 111] Connect call failed ('::1', 8000, 0, 0), [Errno 111] Connect call failed ('127.0.0.1', 8000)]"
+      },
+      "timestamp": "2025-09-07T19:31:27.675679"
+    },
+    "用户认证系统": {
+      "status": "failed",
+      "duration": 0.0006539821624755859,
+      "details": {
+        "success": false,
+        "error": "认证测试异常: Cannot connect to host localhost:8000 ssl:default [Multiple exceptions: [Errno 111] Connect call failed ('127.0.0.1', 8000), [Errno 111] Connect call failed ('::1', 8000, 0, 0)]"
+      },
+      "timestamp": "2025-09-07T19:31:28.677687"
+    },
+    "会员服务系统": {
+      "status": "failed",
+      "duration": 5.0067901611328125e-06,
+      "details": {
+        "success": false,
+        "error": "缺少认证token"
+      },
+      "timestamp": "2025-09-07T19:31:29.679020"
+    },
+    "研究方向确定": {
+      "status": "failed",
+      "duration": 4.5299530029296875e-06,
+      "details": {
+        "success": false,
+        "error": "缺少认证token"
+      },
+      "timestamp": "2025-09-07T19:31:30.680324"
+    },
+    "文献采集系统": {
+      "status": "failed",
+      "duration": 4.5299530029296875e-06,
+      "details": {
+        "success": false,
+        "error": "缺少认证token"
+      },
+      "timestamp": "2025-09-07T19:31:31.681648"
+    },
+    "轻结构化处理": {
+      "status": "failed",
+      "duration": 4.5299530029296875e-06,
+      "details": {
+        "success": false,
+        "error": "缺少测试项目"
+      },
+      "timestamp": "2025-09-07T19:31:32.682082"
+    },
+    "经验增强系统": {
+      "status": "failed",
+      "duration": 5.9604644775390625e-06,
+      "details": {
+        "success": false,
+        "error": "缺少测试项目"
+      },
+      "timestamp": "2025-09-07T19:31:33.683437"
+    },
+    "实验设计功能": {
+      "status": "failed",
+      "duration": 4.76837158203125e-06,
+      "details": {
+        "success": false,
+        "error": "缺少测试项目"
+      },
+      "timestamp": "2025-09-07T19:31:34.684779"
+    },
+    "创新发现功能": {
+      "status": "failed",
+      "duration": 6.67572021484375e-06,
+      "details": {
+        "success": false,
+        "error": "缺少测试项目"
+      },
+      "timestamp": "2025-09-07T19:31:35.686192"
+    },
+    "数据资产管理": {
+      "status": "failed",
+      "duration": 0.0007874965667724609,
+      "details": {
+        "success": false,
+        "error": "数据资产管理测试异常: Cannot connect to host localhost:8000 ssl:default [Multiple exceptions: [Errno 111] Connect call failed ('::1', 8000, 0, 0), [Errno 111] Connect call failed ('127.0.0.1', 8000)]"
+      },
+      "timestamp": "2025-09-07T19:31:36.688308"
+    },
+    "用户体验功能": {
+      "status": "failed",
+      "duration": 0.0014090538024902344,
+      "details": {
+        "success": false,
+        "error": "用户体验测试异常: Cannot connect to host localhost:8000 ssl:default [Multiple exceptions: [Errno 111] Connect call failed ('::1', 8000, 0, 0), [Errno 111] Connect call failed ('127.0.0.1', 8000)]"
+      },
+      "timestamp": "2025-09-07T19:31:37.691113"
+    },
+    "性能和并发": {
+      "status": "failed",
+      "duration": 0.0009372234344482422,
+      "details": {
+        "success": false,
+        "error": "性能测试异常: Cannot connect to host localhost:8000 ssl:default [Multiple exceptions: [Errno 111] Connect call failed ('127.0.0.1', 8000), [Errno 111] Connect call failed ('::1', 8000, 0, 0)]"
+      },
+      "timestamp": "2025-09-07T19:31:38.693460"
+    }
+  },
+  "summary": {
+    "total_tests": 12,
+    "passed_tests": 0,
+    "failed_tests": 12,
+    "error_tests": 0,
+    "success_rate": 0.0,
+    "total_duration": 0.0068166255950927734,
+    "average_duration": 0.0005680521329243978,
+    "test_completion_time": "2025-09-07T19:31:39.694694",
+    "critical_features_coverage": 0.0,
+    "system_readiness": "needs_improvement"
+  }
+}

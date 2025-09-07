@@ -1,0 +1,38 @@
+2025-09-07 19:31:27.672 | INFO     | __main__:run_all_tests:63 - 开始完整系统功能测试
+2025-09-07 19:31:27.672 | INFO     | __main__:run_all_tests:87 - 开始测试: 系统健康检查
+2025-09-07 19:31:27.675 | ERROR    | __main__:run_all_tests:104 - ❌ 系统健康检查 - 测试失败: 健康检查异常: Cannot connect to host localhost:8000 ssl:default [Multiple exceptions: [Errno 111] Connect call failed ('::1', 8000, 0, 0), [Errno 111] Connect call failed ('127.0.0.1', 8000)]
+2025-09-07 19:31:28.676 | INFO     | __main__:run_all_tests:87 - 开始测试: 用户认证系统
+2025-09-07 19:31:28.677 | ERROR    | __main__:run_all_tests:104 - ❌ 用户认证系统 - 测试失败: 认证测试异常: Cannot connect to host localhost:8000 ssl:default [Multiple exceptions: [Errno 111] Connect call failed ('127.0.0.1', 8000), [Errno 111] Connect call failed ('::1', 8000, 0, 0)]
+2025-09-07 19:31:29.678 | INFO     | __main__:run_all_tests:87 - 开始测试: 会员服务系统
+2025-09-07 19:31:29.679 | ERROR    | __main__:run_all_tests:104 - ❌ 会员服务系统 - 测试失败: 缺少认证token
+2025-09-07 19:31:30.680 | INFO     | __main__:run_all_tests:87 - 开始测试: 研究方向确定
+2025-09-07 19:31:30.680 | ERROR    | __main__:run_all_tests:104 - ❌ 研究方向确定 - 测试失败: 缺少认证token
+2025-09-07 19:31:31.681 | INFO     | __main__:run_all_tests:87 - 开始测试: 文献采集系统
+2025-09-07 19:31:31.681 | ERROR    | __main__:run_all_tests:104 - ❌ 文献采集系统 - 测试失败: 缺少认证token
+2025-09-07 19:31:32.681 | INFO     | __main__:run_all_tests:87 - 开始测试: 轻结构化处理
+2025-09-07 19:31:32.682 | ERROR    | __main__:run_all_tests:104 - ❌ 轻结构化处理 - 测试失败: 缺少测试项目
+2025-09-07 19:31:33.683 | INFO     | __main__:run_all_tests:87 - 开始测试: 经验增强系统
+2025-09-07 19:31:33.683 | ERROR    | __main__:run_all_tests:104 - ❌ 经验增强系统 - 测试失败: 缺少测试项目
+2025-09-07 19:31:34.684 | INFO     | __main__:run_all_tests:87 - 开始测试: 实验设计功能
+2025-09-07 19:31:34.684 | ERROR    | __main__:run_all_tests:104 - ❌ 实验设计功能 - 测试失败: 缺少测试项目
+2025-09-07 19:31:35.686 | INFO     | __main__:run_all_tests:87 - 开始测试: 创新发现功能
+2025-09-07 19:31:35.686 | ERROR    | __main__:run_all_tests:104 - ❌ 创新发现功能 - 测试失败: 缺少测试项目
+2025-09-07 19:31:36.687 | INFO     | __main__:run_all_tests:87 - 开始测试: 数据资产管理
+2025-09-07 19:31:36.688 | ERROR    | __main__:run_all_tests:104 - ❌ 数据资产管理 - 测试失败: 数据资产管理测试异常: Cannot connect to host localhost:8000 ssl:default [Multiple exceptions: [Errno 111] Connect call failed ('::1', 8000, 0, 0), [Errno 111] Connect call failed ('127.0.0.1', 8000)]
+2025-09-07 19:31:37.689 | INFO     | __main__:run_all_tests:87 - 开始测试: 用户体验功能
+2025-09-07 19:31:37.691 | ERROR    | __main__:run_all_tests:104 - ❌ 用户体验功能 - 测试失败: 用户体验测试异常: Cannot connect to host localhost:8000 ssl:default [Multiple exceptions: [Errno 111] Connect call failed ('::1', 8000, 0, 0), [Errno 111] Connect call failed ('127.0.0.1', 8000)]
+2025-09-07 19:31:38.692 | INFO     | __main__:run_all_tests:87 - 开始测试: 性能和并发
+2025-09-07 19:31:38.693 | ERROR    | __main__:run_all_tests:104 - ❌ 性能和并发 - 测试失败: 性能测试异常: Cannot connect to host localhost:8000 ssl:default [Multiple exceptions: [Errno 111] Connect call failed ('127.0.0.1', 8000), [Errno 111] Connect call failed ('::1', 8000, 0, 0)]
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:877 - ============================================================
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:878 - 📊 完整系统测试总结
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:879 - ============================================================
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:880 - 总测试数: 12
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:881 - 通过测试: 0 ✅
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:882 - 失败测试: 12 ❌
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:883 - 异常测试: 0 ⚠️
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:884 - 成功率: 0.0%
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:885 - 关键功能覆盖率: 0.0%
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:886 - 系统就绪状态: needs_improvement
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:887 - 总测试时间: 0.01秒
+2025-09-07 19:31:39.695 | INFO     | __main__:generate_test_summary:888 - ============================================================
+2025-09-07 19:31:39.695 | WARNING  | __main__:generate_test_summary:893 - ⚠️ 系统需要进一步改进才能商业化部署
