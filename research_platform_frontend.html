@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>科研平台 AI 助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        .fade-enter-active, .fade-leave-active {
+            transition: opacity 0.5s ease;
+        }
+        .fade-enter-from, .fade-leave-to {
+            opacity: 0;
+        }
+        
+        .slide-up-enter-active {
+            transition: all 0.3s ease-out;
+        }
+        .slide-up-enter-from {
+            transform: translateY(20px);
+            opacity: 0;
+        }
+        
+        .typing-indicator {
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #6b7280;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; margin: 0 4px; }
+        .typing-dot:nth-child(3) { animation-delay: 0s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { 
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .research-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .tool-badge {
+            background: linear-gradient(45deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .status-success {
+            background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .status-processing {
+            background: linear-gradient(45deg, #43e97b 0%, #38f9d7 100%);
+        }
+        
+        .status-error {
+            background: linear-gradient(45deg, #fa709a 0%, #fee140 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div id="app">
+        <!-- 头部 -->
+        <header class="research-card text-white shadow-lg">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-bold">科研平台 AI 助手</h1>
+                        <p class="text-blue-100 mt-2">基于 Claude 的智能文献分析与研究支持系统</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-3 h-3 rounded-full"
+                                 :class="connectionStatus === 'connected' ? 'bg-green-400' : 
+                                         connectionStatus === 'connecting' ? 'bg-yellow-400' : 'bg-red-400'">
+                            </div>
+                            <span class="text-sm">{{ connectionStatusText }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                <!-- 主对话区域 -->
+                <div class="lg:col-span-3">
+                    <div class="bg-white rounded-xl shadow-lg border border-gray-200">
+                        <!-- 对话历史 -->
+                        <div class="h-96 overflow-y-auto p-6 space-y-6" ref="chatHistory">
+                            <transition-group name="slide-up" tag="div">
+                                <div v-for="message in messages" :key="message.id" 
+                                     class="flex"
+                                     :class="message.type === 'user' ? 'justify-end' : 'justify-start'">
+                                    
+                                    <!-- 用户消息 -->
+                                    <div v-if="message.type === 'user'" 
+                                         class="max-w-md bg-blue-500 text-white rounded-lg px-4 py-3 shadow-md">
+                                        <div class="text-sm">{{ message.content }}</div>
+                                        <div class="text-xs text-blue-100 mt-2">
+                                            {{ formatTime(message.timestamp) }}
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- AI消息 -->
+                                    <div v-else class="max-w-2xl">
+                                        <div class="bg-gray-100 rounded-lg px-4 py-3 shadow-md">
+                                            <!-- 状态消息 -->
+                                            <div v-if="message.type === 'status'" class="flex items-center space-x-2">
+                                                <div class="typing-indicator">
+                                                    <div class="typing-dot"></div>
+                                                    <div class="typing-dot"></div>
+                                                    <div class="typing-dot"></div>
+                                                </div>
+                                                <span class="text-sm text-gray-600">{{ message.content }}</span>
+                                            </div>
+                                            
+                                            <!-- 工具调用消息 -->
+                                            <div v-else-if="message.type === 'tool_call'" class="space-y-2">
+                                                <div class="flex items-center space-x-2">
+                                                    <span class="tool-badge text-white text-xs px-2 py-1 rounded-full">
+                                                        {{ getToolDisplayName(message.tool_name) }}
+                                                    </span>
+                                                    <span class="text-sm text-gray-700">正在执行...</span>
+                                                </div>
+                                                <div class="text-xs text-gray-500 bg-gray-50 rounded p-2 font-mono">
+                                                    {{ JSON.stringify(message.params, null, 2) }}
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- 工具结果消息 -->
+                                            <div v-else-if="message.type === 'tool_result'" class="space-y-2">
+                                                <div class="flex items-center space-x-2">
+                                                    <span class="status-success text-white text-xs px-2 py-1 rounded-full">
+                                                        {{ getToolDisplayName(message.tool_name) }} 完成
+                                                    </span>
+                                                </div>
+                                                <div class="text-sm text-gray-700">
+                                                    <div v-if="message.tool_name === 'literature_search'">
+                                                        📚 找到 {{ message.result.total_count }} 篇相关文献
+                                                    </div>
+                                                    <div v-else-if="message.tool_name === 'data_cleaning'">
+                                                        🧹 清洁了 {{ message.result.processing_stats?.cleaned_records }} 条记录
+                                                    </div>
+                                                    <div v-else-if="message.tool_name === 'experience_enhancement'">
+                                                        💡 生成了 {{ message.result.enhancement_results?.recommendations?.length || 0 }} 条建议
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- 最终答案 -->
+                                            <div v-else-if="message.type === 'final_answer'" class="prose max-w-none">
+                                                <div class="text-sm text-gray-800 whitespace-pre-line">
+                                                    {{ message.content }}
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- 错误消息 -->
+                                            <div v-else-if="message.type === 'error'" class="flex items-center space-x-2">
+                                                <span class="status-error text-white text-xs px-2 py-1 rounded-full">错误</span>
+                                                <span class="text-sm text-red-600">{{ message.content }}</span>
+                                            </div>
+                                            
+                                            <div class="text-xs text-gray-400 mt-2">
+                                                {{ formatTime(message.timestamp) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </transition-group>
+                        </div>
+                        
+                        <!-- 输入区域 -->
+                        <div class="border-t border-gray-200 p-4">
+                            <div class="flex space-x-3">
+                                <input 
+                                    v-model="inputMessage"
+                                    @keyup.enter="sendMessage"
+                                    :disabled="isProcessing"
+                                    type="text" 
+                                    placeholder="请输入您的科研问题，如：分析机器学习在医疗诊断中的应用趋势..."
+                                    class="flex-1 border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                />
+                                <button 
+                                    @click="sendMessage"
+                                    :disabled="isProcessing || !inputMessage.trim()"
+                                    class="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white px-6 py-3 rounded-lg transition-colors font-medium disabled:cursor-not-allowed">
+                                    <span v-if="isProcessing">处理中...</span>
+                                    <span v-else>发送</span>
+                                </button>
+                            </div>
+                            
+                            <!-- 快速查询示例 -->
+                            <div class="mt-3">
+                                <div class="text-xs text-gray-500 mb-2">快速查询示例：</div>
+                                <div class="flex flex-wrap gap-2">
+                                    <button v-for="example in queryExamples" :key="example"
+                                            @click="inputMessage = example"
+                                            :disabled="isProcessing"
+                                            class="text-xs bg-gray-100 hover:bg-gray-200 disabled:bg-gray-50 text-gray-700 px-3 py-1 rounded-full transition-colors disabled:cursor-not-allowed">
+                                        {{ example }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 状态面板 -->
+                <div class="space-y-6">
+                    <!-- 系统状态 -->
+                    <div class="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                            <span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
+                            系统状态
+                        </h3>
+                        
+                        <div class="space-y-3">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">连接状态</span>
+                                <span :class="connectionStatus === 'connected' ? 'text-green-600' : 
+                                              connectionStatus === 'connecting' ? 'text-yellow-600' : 'text-red-600'">
+                                    {{ connectionStatusText }}
+                                </span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">会话消息</span>
+                                <span class="font-medium">{{ messages.length }}</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">工具调用</span>
+                                <span class="font-medium">{{ totalToolCalls }}</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">会话时长</span>
+                                <span class="font-medium">{{ sessionDuration }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 可用工具 -->
+                    <div class="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                            <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                            可用工具
+                        </h3>
+                        
+                        <div class="space-y-3">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-3 h-3 bg-blue-400 rounded-full"></div>
+                                <div>
+                                    <div class="text-sm font-medium text-gray-900">文献搜索</div>
+                                    <div class="text-xs text-gray-500">智能检索学术文献</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <div class="w-3 h-3 bg-green-400 rounded-full"></div>
+                                <div>
+                                    <div class="text-sm font-medium text-gray-900">数据清洁</div>
+                                    <div class="text-xs text-gray-500">标准化处理数据</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <div class="w-3 h-3 bg-purple-400 rounded-full"></div>
+                                <div>
+                                    <div class="text-sm font-medium text-gray-900">经验增强</div>
+                                    <div class="text-xs text-gray-500">深度分析与建议</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 最近活动 -->
+                    <div class="bg-white rounded-xl shadow-lg border border-gray-200 p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                            <span class="w-2 h-2 bg-orange-500 rounded-full mr-2"></span>
+                            最近活动
+                        </h3>
+                        
+                        <div class="space-y-3 max-h-48 overflow-y-auto">
+                            <div v-for="activity in recentActivities" :key="activity.id"
+                                 class="flex items-start space-x-3 text-sm">
+                                <div class="w-2 h-2 rounded-full mt-2"
+                                     :class="activity.type === 'success' ? 'bg-green-400' :
+                                             activity.type === 'processing' ? 'bg-blue-400' : 'bg-red-400'">
+                                </div>
+                                <div class="flex-1">
+                                    <div class="text-gray-900">{{ activity.message }}</div>
+                                    <div class="text-xs text-gray-500">{{ formatTime(activity.timestamp) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    messages: [],
+                    inputMessage: '',
+                    isProcessing: false,
+                    websocket: null,
+                    connectionStatus: 'disconnected',
+                    sessionStartTime: null,
+                    recentActivities: [],
+                    queryExamples: [
+                        '分析机器学习在医疗诊断中的应用趋势',
+                        '搜索量子计算相关的最新文献',
+                        '分析可再生能源领域的研究热点',
+                        '寻找生物技术的跨学科合作机会'
+                    ]
+                }
+            },
+            
+            computed: {
+                connectionStatusText() {
+                    const statusMap = {
+                        'connected': '已连接',
+                        'connecting': '连接中...',
+                        'disconnected': '未连接'
+                    };
+                    return statusMap[this.connectionStatus] || '未知状态';
+                },
+                
+                totalToolCalls() {
+                    return this.messages.filter(m => m.type === 'tool_call').length;
+                },
+                
+                sessionDuration() {
+                    if (!this.sessionStartTime) return '0分钟';
+                    const minutes = Math.floor((Date.now() - this.sessionStartTime) / 60000);
+                    return `${minutes}分钟`;
+                }
+            },
+            
+            methods: {
+                initWebSocket() {
+                    this.connectionStatus = 'connecting';
+                    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                    const wsUrl = `${protocol}//${window.location.hostname}:8000/ws/query`;
+                    
+                    this.websocket = new WebSocket(wsUrl);
+                    
+                    this.websocket.onopen = () => {
+                        console.log('WebSocket连接已建立');
+                        this.connectionStatus = 'connected';
+                        this.sessionStartTime = Date.now();
+                        this.addActivity('success', '系统连接成功');
+                    };
+                    
+                    this.websocket.onmessage = (event) => {
+                        const data = JSON.parse(event.data);
+                        this.handleWebSocketMessage(data);
+                    };
+                    
+                    this.websocket.onclose = () => {
+                        console.log('WebSocket连接已关闭');
+                        this.connectionStatus = 'disconnected';
+                        this.addActivity('error', '连接已断开');
+                        
+                        // 尝试重连
+                        setTimeout(() => {
+                            if (this.connectionStatus === 'disconnected') {
+                                this.initWebSocket();
+                            }
+                        }, 3000);
+                    };
+                    
+                    this.websocket.onerror = (error) => {
+                        console.error('WebSocket错误:', error);
+                        this.connectionStatus = 'disconnected';
+                        this.addActivity('error', 'WebSocket连接错误');
+                    };
+                },
+                
+                handleWebSocketMessage(data) {
+                    console.log('收到消息:', data);
+                    
+                    const message = {
+                        id: Date.now() + Math.random(),
+                        type: data.type,
+                        content: data.content,
+                        timestamp: new Date(data.timestamp),
+                        tool_name: data.tool_name,
+                        params: data.params,
+                        result: data.result
+                    };
+                    
+                    this.messages.push(message);
+                    
+                    // 添加活动记录
+                    switch(data.type) {
+                        case 'status':
+                            this.addActivity('processing', data.content);
+                            break;
+                        case 'tool_call':
+                            this.addActivity('processing', `调用工具：${this.getToolDisplayName(data.tool_name)}`);
+                            break;
+                        case 'tool_result':
+                            this.addActivity('success', `工具执行完成：${this.getToolDisplayName(data.tool_name)}`);
+                            break;
+                        case 'final_answer':
+                            this.addActivity('success', '分析完成，已生成答案');
+                            this.isProcessing = false;
+                            break;
+                        case 'error':
+                            this.addActivity('error', `错误：${data.content}`);
+                            this.isProcessing = false;
+                            break;
+                    }
+                    
+                    this.$nextTick(() => {
+                        this.scrollToBottom();
+                    });
+                },
+                
+                sendMessage() {
+                    if (!this.inputMessage.trim() || this.isProcessing) return;
+                    
+                    const message = this.inputMessage.trim();
+                    this.addMessage('user', message);
+                    this.inputMessage = '';
+                    this.isProcessing = true;
+                    
+                    this.addActivity('processing', '开始处理查询');
+                    
+                    if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
+                        this.websocket.send(JSON.stringify({
+                            message: message,
+                            context: {},
+                            user_id: 'demo_user',
+                            session_id: 'demo_session'
+                        }));
+                    } else {
+                        this.addMessage('error', '连接已断开，请刷新页面重试。');
+                        this.isProcessing = false;
+                        this.addActivity('error', '发送失败：连接断开');
+                    }
+                },
+                
+                addMessage(type, content) {
+                    this.messages.push({
+                        id: Date.now() + Math.random(),
+                        type: type,
+                        content: content,
+                        timestamp: new Date()
+                    });
+                    this.$nextTick(() => {
+                        this.scrollToBottom();
+                    });
+                },
+                
+                addActivity(type, message) {
+                    this.recentActivities.unshift({
+                        id: Date.now() + Math.random(),
+                        type: type,
+                        message: message,
+                        timestamp: new Date()
+                    });
+                    
+                    // 保持活动记录不超过20条
+                    if (this.recentActivities.length > 20) {
+                        this.recentActivities = this.recentActivities.slice(0, 20);
+                    }
+                },
+                
+                scrollToBottom() {
+                    const chatHistory = this.$refs.chatHistory;
+                    if (chatHistory) {
+                        chatHistory.scrollTop = chatHistory.scrollHeight;
+                    }
+                },
+                
+                formatTime(timestamp) {
+                    return timestamp.toLocaleTimeString('zh-CN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    });
+                },
+                
+                getToolDisplayName(toolName) {
+                    const toolNames = {
+                        'literature_search': '文献搜索',
+                        'data_cleaning': '数据清洁',
+                        'experience_enhancement': '经验增强'
+                    };
+                    return toolNames[toolName] || toolName;
+                }
+            },
+            
+            mounted() {
+                this.initWebSocket();
+                this.addMessage('assistant', '您好！我是科研平台的AI助手，基于Claude技术为您提供专业的文献分析和研究支持。我可以帮您：\n\n📚 智能搜索和分析学术文献\n🧹 清洁和标准化研究数据\n💡 提供基于经验的深度分析和建议\n\n请告诉我您需要什么帮助？');
+            },
+            
+            beforeUnmount() {
+                if (this.websocket) {
+                    this.websocket.close();
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
