@@ -2,7 +2,7 @@
  * 智能问答对话框组件
  */
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Dialog,
@@ -56,6 +56,22 @@ const QuestionDialog: React.FC<QuestionDialogProps> = ({
   const [useMainExperience, setUseMainExperience] = useState(true)
   
   const { toast } = useToast()
+
+  const createGreetingMessage = (): ConversationMessage => ({
+    id: 'greeting',
+    role: 'assistant',
+    content: '你好！我是您的AI研究助手。请问有什么可以帮助您的？',
+    timestamp: new Date()
+  })
+
+  // 打开对话框时显示欢迎消息，关闭时重置对话
+  useEffect(() => {
+    if (open) {
+      setMessages([createGreetingMessage()])
+    } else {
+      setMessages([])
+    }
+  }, [open])
 
   // 发送问题
   const askQuestion = async () => {
@@ -120,7 +136,7 @@ const QuestionDialog: React.FC<QuestionDialogProps> = ({
 
   // 清空对话
   const clearConversation = () => {
-    setMessages([])
+    setMessages([createGreetingMessage()])
   }
 
   return (
